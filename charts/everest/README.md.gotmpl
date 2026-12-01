@@ -111,8 +111,6 @@ to the defaults built into the chart. To preserve the previously set values, you
 Alternatively, provide the full set of values, including any overrides applied during installation.
 * It is recommended to upgrade 1 minor release at a time, otherwise you may run into unexpected issues.
 * It is recommended to upgrade to the latest patch release first before upgrading to the next minor release.
-* The pre-upgrade checks hook (`upgrade.preflightChecks`) is disabled by default: it downloads `everestctl` from GitHub releases,
-which OpenEverest 2.x does not publish yet, so it fails every upgrade and cannot run in air-gapped clusters or under the `restricted` Pod Security Standard.
 
 ## Configuration
 
@@ -125,13 +123,10 @@ The following table shows the configurable parameters of the OpenEverest chart a
 {{- end }}
 
 ## Notice for developers
-In case you made any changes in `helm-charts/charts/everest/charts/common` directory,
-please make sure you perform the following actions before creating PR:
-- bump chart version in `helm-charts/charts/everest/charts/common/Chart.yaml` accordingly in `version` parameter.
-- in `helm-charts/charts/everest` directory run:
-    ```bash
-    make prepare-pr
-    ```
+Before creating a PR, run in the `helm-charts/charts/everest` directory:
+```bash
+make prepare-pr
+```
 
 `make prepare-pr` also syncs the OpenEverest Custom Resource Definitions (CRDs), the controller RBAC and the built-in BackupStorageClasses from the `main` branch of the `github.com/openeverest/openeverest` repository. To sync them from another branch, a tag or a commit, run:
 ```bash

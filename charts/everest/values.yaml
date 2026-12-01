@@ -1,22 +1,3 @@
-# -- Configuration for Helm chart hooks.
-hooks:
-  # -- Default image to use for the Helm chart hooks job.
-  image:
-    # -- Repository for the hooks image.
-    repository: "ghcr.io/openeverest/openeverest-helmtools"
-    # -- Tag for the hooks image.
-    tag: "0.0.1"
-    # -- Pull policy for the hooks image.
-    pullPolicy: IfNotPresent
-  # -- Configuration for the upgrade checks hook.
-  upgradeChecks:
-    # Image to use for the upgrade checks hook job.
-    # If not set, uses the values from `hooks.image`.
-    image:
-      # -- Repository for the upgrade checks image. Defaults to `hooks.image.repository` if not set.
-      repository: ""
-      # -- Tag for the upgrade checks image. Defaults to `hooks.image.tag` if not set.
-      tag: ""
 compatibility:
   # -- Treat the cluster as OpenShift: pods leave runAsUser to the restricted-v2 SCC, which assigns a UID from the
   # namespace range. Detected automatically from the SecurityContextConstraints API; set it when rendering without
@@ -225,9 +206,6 @@ controller:
 # -- URL of the Version Metadata Service.
 versionMetadataURL: "https://check.percona.com"
 upgrade:
-  # -- Runs the everestctl upgrade checks in a pre-upgrade hook Job. Off by default: the hook downloads everestctl
-  # from GitHub releases, which OpenEverest 2.x does not publish yet, and it cannot run as non-root.
-  preflightChecks: false
   # -- Ensures that CRDs are upgraded first (default: true). Set to false to disable.
   crdChecks: true
 secretProtection:

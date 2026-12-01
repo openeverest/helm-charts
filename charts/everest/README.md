@@ -111,8 +111,6 @@ to the defaults built into the chart. To preserve the previously set values, you
 Alternatively, provide the full set of values, including any overrides applied during installation.
 * It is recommended to upgrade 1 minor release at a time, otherwise you may run into unexpected issues.
 * It is recommended to upgrade to the latest patch release first before upgrading to the next minor release.
-* The pre-upgrade checks hook (`upgrade.preflightChecks`) is disabled by default: it downloads `everestctl` from GitHub releases,
-which OpenEverest 2.x does not publish yet, so it fails every upgrade and cannot run in air-gapped clusters or under the `restricted` Pod Security Standard.
 
 ## Configuration
 
@@ -136,14 +134,6 @@ The following table shows the configurable parameters of the OpenEverest chart a
 | controller.resources | object | `{"limits":{"cpu":"500m","memory":"128Mi"},"requests":{"cpu":"10m","memory":"64Mi"}}` | Resources to allocate for the controller container. |
 | controller.webhook.certs | object | `{"ca.crt":"","tls.crt":"","tls.key":""}` | Certificates to use for the webhook server. The values must be base64 encoded. If unset, uses self-signed certificates. |
 | controller.webhook.preserveTLSCerts | bool |  | If set to true, preserves existing TLS Certificate Secrets during upgrades. This setting is ignored if certificates are explicitly provided in controller.webhook.certs, in which case the specified certificates are used instead. This setting has no effect during installation. It also has no effect under `helm template`, which is how Argo CD renders the chart: see docs/argocd.md. |
-| hooks | object | `{"image":{"pullPolicy":"IfNotPresent","repository":"ghcr.io/openeverest/openeverest-helmtools","tag":"0.0.1"},"upgradeChecks":{"image":{"repository":"","tag":""}}}` | Configuration for Helm chart hooks. |
-| hooks.image | object | `{"pullPolicy":"IfNotPresent","repository":"ghcr.io/openeverest/openeverest-helmtools","tag":"0.0.1"}` | Default image to use for the Helm chart hooks job. |
-| hooks.image.pullPolicy | string | `"IfNotPresent"` | Pull policy for the hooks image. |
-| hooks.image.repository | string | `"ghcr.io/openeverest/openeverest-helmtools"` | Repository for the hooks image. |
-| hooks.image.tag | string | `"0.0.1"` | Tag for the hooks image. |
-| hooks.upgradeChecks | object | `{"image":{"repository":"","tag":""}}` | Configuration for the upgrade checks hook. |
-| hooks.upgradeChecks.image.repository | string | `""` | Repository for the upgrade checks image. Defaults to `hooks.image.repository` if not set. |
-| hooks.upgradeChecks.image.tag | string | `""` | Tag for the upgrade checks image. Defaults to `hooks.image.tag` if not set. |
 | ingress.annotations | object | `{}` | Additional annotations for the ingress resource. |
 | ingress.enabled | bool | `false` | Enable ingress for Everest server |
 | ingress.hosts | list | `[{"host":"chart-example.local","paths":[{"path":"/","pathType":"ImplementationSpecific"}]}]` | List of hosts and their paths for the ingress resource. |
@@ -204,17 +194,13 @@ The following table shows the configurable parameters of the OpenEverest chart a
 | server.topologySpreadConstraints | list | `[]` | Topology spread constraints for the server pod. |
 | telemetry | bool | `true` | If set, enabled sending telemetry information. In production release, this value is `true` by default. |
 | upgrade.crdChecks | bool | `true` | Ensures that CRDs are upgraded first (default: true). Set to false to disable. |
-| upgrade.preflightChecks | bool | `false` | Runs the everestctl upgrade checks in a pre-upgrade hook Job. Off by default: the hook downloads everestctl from GitHub releases, which OpenEverest 2.x does not publish yet, and it cannot run as non-root. |
 | versionMetadataURL | string | `"https://check.percona.com"` | URL of the Version Metadata Service. |
 
 ## Notice for developers
-In case you made any changes in `helm-charts/charts/everest/charts/common` directory,
-please make sure you perform the following actions before creating PR:
-- bump chart version in `helm-charts/charts/everest/charts/common/Chart.yaml` accordingly in `version` parameter.
-- in `helm-charts/charts/everest` directory run:
-    ```bash
-    make prepare-pr
-    ```
+Before creating a PR, run in the `helm-charts/charts/everest` directory:
+```bash
+make prepare-pr
+```
 
 `make prepare-pr` also syncs the OpenEverest Custom Resource Definitions (CRDs), the controller RBAC and the built-in BackupStorageClasses from the `main` branch of the `github.com/openeverest/openeverest` repository. To sync them from another branch, a tag or a commit, run:
 ```bash

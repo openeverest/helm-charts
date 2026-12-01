@@ -75,7 +75,6 @@ helm-charts/
 │       ├── templates/              ← Kubernetes manifest templates
 │       └── charts/
 │           ├── everest-crds/       ← CRD sub-chart
-│           ├── common/
 │           └── pmm3/
 └── tools/
     └── bundled-compat-check/       ← release check of the bundled extensions (own Go module)
