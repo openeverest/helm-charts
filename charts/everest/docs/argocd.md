@@ -20,10 +20,6 @@ Always ignore the two together. Ignoring only one of them leaves a `caBundle` th
 If that has already happened, delete both the Secret and the ValidatingWebhookConfiguration and sync: ArgoCD recreates them from a single render, which is also how to rotate the certificate later.
 The same applies to the server's certificate when `server.tls.enabled=true` and neither `server.tls.secret.certs` nor `server.tls.certificate.create` is set: every sync replaces the certificate in the `everest-server-tls` Secret (`server.tls.secret.name`), so ignore its `/data` too.
 None of these entries is needed for certificates you supply through `controller.webhook.certs` or `server.tls.secret.certs`, or that cert-manager issues (`server.tls.certificate.create`).
-* During chart upgrades, OpenEverest uses a `pre-upgrade` hook to verify some prerequisites.
-ArgoCD treats this as a `PreSync` hook, causing upgrade checks to run on every sync, which will eventually fail.
-To avoid this, disable the upgrade checks by setting `upgrade.preflightChecks=false`.
-Note that disabling these checks means safe upgrades cannot be guaranteed when using ArgoCD.
 * Deleting the Application runs a `PreDelete` hook that refuses the deletion while OpenEverest still protects objects in use (`MonitoringDestination`s, `BackupStorage`s and Secrets with its in-use finalizer); its Job's log lists them. Delete those objects, or their namespaces, first.
 ArgoCD runs `PreDelete` hooks from version 3.3. Older versions skip the check, and deleting the Application then leaves those objects with a finalizer that nothing removes any more.
 
@@ -87,12 +83,6 @@ spec:
     kind: Secret
     name: everest-server-tls
     namespace: everest-system
-  ...
-  source:
-    helm:
-      parameters:
-      - name: upgrade.preflightChecks
-        value: "false"
 ...
 ```
 

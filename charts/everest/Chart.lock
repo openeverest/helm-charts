@@ -1,7 +1,4 @@
 dependencies:
-- name: common
-  repository: file://charts/common
-  version: 0.0.20
 - name: pmm
   repository: https://percona.github.io/percona-helm-charts
   version: 1.3.21
@@ -14,5 +11,5 @@ dependencies:
 - name: plugin-hub
   repository: oci://ghcr.io/openeverest/charts
   version: 0.1.18
-digest: sha256:7553a62e9dbe55e2cccc1df2d3902e3b853a09b0f9eee669272e052d5ba75842
-generated: "2026-11-19T21:20:17.034185762Z"
+digest: sha256:1e93ed61b1f65f80cafd4ec9ac38234d5da79725552096f26ada6b5480704a35
+generated: "2026-12-01T00:01:37.510727273Z"

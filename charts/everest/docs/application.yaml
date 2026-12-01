@@ -48,10 +48,6 @@ spec:
   project: default
   source:
     chart: everest
-    helm:
-      parameters:
-      - name: upgrade.preflightChecks
-        value: "false"
     repoURL: https://openeverest.github.io/helm-charts/
     targetRevision: 1.3.0
   syncPolicy:
