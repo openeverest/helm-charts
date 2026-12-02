@@ -1,0 +1,16 @@
+OpenEverest spoke installed. No hub API server or main UI was deployed here.
+{{- $namespace := include "everest.namespace" .Subcharts.core }}
+
+Agent endpoint: {{ .Values.core.agent.endpoint }}
+
+Register this endpoint in the hub's Settings > Clusters with:
+
+Bearer token:
+  kubectl -n {{ $namespace }} get secret {{ include "everest.agentAuthSecret" .Subcharts.core }} -o jsonpath='{.data.token}' | base64 --decode
+
+CA certificate (for the generated certificate or a private CA):
+  kubectl -n {{ $namespace }} get secret {{ include "everest.agentTLSSecret" .Subcharts.core }} -o jsonpath='{.data.ca\.crt}' | base64 --decode
+
+The hub must be able to reach the agent endpoint over HTTPS.
+Registration is manual in this first version; no enrollment token is sent to the hub.
+Uninstalling this chart does not unregister the spoke from the hub.

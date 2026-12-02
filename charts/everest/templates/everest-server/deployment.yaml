@@ -1,3 +1,4 @@
+{{- if .Values.server.enabled }}
 {{- $tlsCertsPath := "/etc/tls" }}
 {{- $probeScheme := "HTTP" }}
 {{- if .Values.server.tls.enabled }}
@@ -115,3 +116,4 @@ spec:
         {{- if .Values.server.env }}
         {{- toYaml .Values.server.env | nindent 8 }}
         {{- end }}
+{{- end }}
