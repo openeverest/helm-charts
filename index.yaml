@@ -267,6 +267,25 @@ entries:
     - https://github.com/openeverest/helm-charts/releases/download/everest-crds-2.0.0-alpha.1/everest-crds-2.0.0-alpha.1.tgz
     version: 2.0.0-alpha.1
   - apiVersion: v2
+    appVersion: 1.18.0
+    created: "2026-12-03T07:03:46.737013886Z"
+    description: A Helm chart for Everest Custom Resource Definitions (CRDs).
+    digest: 502b4a73e1928f305d08d756ace9bd753729f863b427be5bda069990b9888a5c
+    maintainers:
+    - email: mayank.shah@percona.com
+      name: mayankshah1607
+    - email: oksana.grishchenko@percona.com
+      name: oksana-grishchenko
+    - email: diogo.recharte@percona.com
+      name: recharte
+    - email: maxim.kondratenko@percona.com
+      name: maxkondr
+    name: everest-crds
+    type: application
+    urls:
+    - https://github.com/openeverest/helm-charts/releases/download/everest-crds-1.18.0/everest-crds-1.18.0.tgz
+    version: 1.18.0
+  - apiVersion: v2
     appVersion: 1.18.0-rc1
     created: "2026-12-02T13:47:55.972230779Z"
     description: A Helm chart for Everest Custom Resource Definitions (CRDs).
@@ -552,6 +571,30 @@ entries:
     - everest-crds-1.13.1.tgz
     version: 1.13.1
   everest-db-namespace:
+  - apiVersion: v2
+    appVersion: 1.18.0
+    created: "2026-12-03T07:03:46.875066041Z"
+    dependencies:
+    - name: common
+      repository: file://../common
+      version: 0.0.*
+    description: A sub-chart for provisioning Everest DB namespaces.
+    digest: edd9ee75b795ef575de0020c991a360f37d204acf0bc79f048604375651348f6
+    kubeVersion: '>= 1.27.0-0'
+    maintainers:
+    - email: mayank.shah@percona.com
+      name: mayankshah1607
+    - email: oksana.grishchenko@percona.com
+      name: oksana-grishchenko
+    - email: diogo.recharte@percona.com
+      name: recharte
+    - email: maxim.kondratenko@percona.com
+      name: maxkondr
+    name: everest-db-namespace
+    type: application
+    urls:
+    - https://github.com/openeverest/helm-charts/releases/download/everest-db-namespace-1.18.0/everest-db-namespace-1.18.0.tgz
+    version: 1.18.0
   - apiVersion: v2
     appVersion: 1.18.0-rc1
     created: "2026-12-02T13:47:56.16844281Z"
@@ -2353,4 +2396,4 @@ entries:
     urls:
     - openeverest-1.13.1.tgz
     version: 1.13.1
-generated: "2026-12-03T07:03:37.789805663Z"
+generated: "2026-12-03T07:03:46.875200882Z"
