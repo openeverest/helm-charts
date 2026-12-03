@@ -9,6 +9,8 @@ namespaceOverride: ""
 # In production release, this value is `true` by default.
 telemetry: true
 server:
+  # -- Deploy the hub API server and UI. Disable for a spoke installation.
+  enabled: true
   # -- Image to use for the server container.
   image:
     # -- Repository for the server image.
@@ -144,6 +146,35 @@ server:
   affinity: {}
   # -- Topology spread constraints for the server pod.
   topologySpreadConstraints: []
+agent:
+  # -- Deploy the multi-cluster agent. The everest-agent chart enables this.
+  enabled: false
+  # -- HTTPS URL at which the hub can reach this agent. Used for certificate SANs.
+  endpoint: ""
+  image:
+    # -- Agent image, built from the same core release as the controllers.
+    repository: ghcr.io/openeverest/openeverest-agent
+    # -- Defaults to Chart.AppVersion.
+    tag: ""
+    pullPolicy: IfNotPresent
+  auth:
+    # -- Existing Secret containing a non-empty `token`. Otherwise generate and preserve a token.
+    existingSecret: ""
+  tls:
+    # -- Existing TLS Secret (tls.crt, tls.key; ca.crt for registration when privately trusted).
+    # Otherwise generate a private CA and an agent certificate, preserved across upgrades.
+    existingSecret: ""
+  service:
+    # -- ClusterIP for private routing; LoadBalancer when the hub needs an external endpoint.
+    type: ClusterIP
+    port: 443
+    annotations: {}
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
 controller:
   # -- If set, enables the Everest controller manager.
   enabled: true

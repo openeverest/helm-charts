@@ -77,6 +77,12 @@ jobs:
       - name: Run helm template
         run: make -C charts/everest test
 
+      - name: Build and test spoke chart
+        run: |
+          helm dependency build charts/everest-agent
+          helm lint charts/everest-agent --set core.agent.endpoint=https://agent.example.com --set core.plugin-hub.everestAPIURL=https://everest.example.com
+          make -C charts/everest-agent test
+
       - name: Run helm template on everest-crds
         run: helm template everest-crds charts/everest/charts/everest-crds > /dev/null
 
