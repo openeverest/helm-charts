@@ -20,6 +20,7 @@ grep -q '^  name: test-core-agent-auth$' "$rendered"
 grep -q '^  name: test-core-agent-tls$' "$rendered"
 grep -q '^  token: ' "$rendered"
 grep -q '^  ca.crt: ' "$rendered"
+grep -q 'system:serviceaccount:everest-system:test-core-agent' "$rendered"
 if grep -Eq '^  name: (everest-server|everest-accounts|everest-jwt|everest-settings|everest-admin)$' "$rendered"; then
   echo "Spoke unexpectedly includes hub-only resources" >&2
   exit 1
