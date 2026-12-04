@@ -43,6 +43,12 @@ server:
   # This is created during installation only.
   # To update the key after installation, you need to manually update the `everest-jwt` Secret or use everestctl.
   jwtKey: ""
+  # -- Audience of the projected ServiceAccount tokens that plugin daemons exchange at `POST /v1/auth/token` for an OpenEverest workload token.
+  # Defaults to `openeverest-workload:<namespace>`, where `<namespace>` is the namespace OpenEverest is installed in, if not set.
+  # Plugin charts must project their ServiceAccount tokens with exactly this audience; the server rejects any other.
+  # Keep it specific to this installation, and never set it to an audience the Kubernetes API server accepts (such as `https://kubernetes.default.svc`): a token with that audience could also be used against the Kubernetes API.
+  # Changing it invalidates the tokens of running plugin daemons until they are redeployed with the new audience.
+  workloadTokenAudience: ""
   # -- Settings for RBAC.
   # These settings are applied during installation only.
   # To change the settings after installation, you need to manually update the `everest-rbac` ConfigMap.
