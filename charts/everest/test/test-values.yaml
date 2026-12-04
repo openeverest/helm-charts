@@ -20,6 +20,7 @@ server:
       g, dev, role:viewer
   apiRequestsRateLimit: 50
   initialAdminPassword: "test-password"
+  workloadTokenAudience: "openeverest-workload:test"
   tls:
     enabled: false
   env:
