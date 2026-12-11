@@ -1,0 +1,12 @@
+apiVersion: v2
+name: everest-agent
+description: OpenEverest spoke installation with agent, core CRDs, controllers and optional Plugin Hub
+type: application
+version: 0.1.0
+appVersion: "2.0.0-dev.2"
+kubeVersion: ">= 1.32.0-0"
+dependencies:
+  - name: openeverest
+    alias: core
+    version: "2.0.0-dev.2"
+    repository: file://../everest

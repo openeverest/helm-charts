@@ -8,6 +8,7 @@ Useful links:
 - [OpenEverest GitHub](https://github.com/openeverest/openeverest)
 - [Deploying with ArgoCD](./docs/argocd.md)
 - [Installing on OpenShift](./docs/openshift.md)
+- [Agent / spoke installation](../everest-agent/README.md)
 
 ## Usage
 
@@ -118,6 +119,19 @@ The following table shows the configurable parameters of the OpenEverest chart a
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
+| agent.auth.existingSecret | string | `""` | Existing Secret containing a non-empty `token`. Otherwise generate and preserve a token. |
+| agent.enabled | bool | `false` | Deploy the multi-cluster agent. The everest-agent chart enables this. |
+| agent.endpoint | string | `""` | HTTPS URL at which the hub can reach this agent. Used for certificate SANs. |
+| agent.image.pullPolicy | string | `"IfNotPresent"` |  |
+| agent.image.repository | string | `"ghcr.io/openeverest/openeverest-agent"` | Agent image, built from the same core release as the controllers. |
+| agent.image.tag | string | `""` | Defaults to Chart.AppVersion. |
+| agent.resources.limits.memory | string | `"128Mi"` |  |
+| agent.resources.requests.cpu | string | `"20m"` |  |
+| agent.resources.requests.memory | string | `"32Mi"` |  |
+| agent.service.annotations | object | `{}` |  |
+| agent.service.port | int | `443` |  |
+| agent.service.type | string | `"ClusterIP"` | ClusterIP for private routing; LoadBalancer when the hub needs an external endpoint. |
+| agent.tls.existingSecret | string | `""` | Existing TLS Secret (tls.crt, tls.key; ca.crt for registration when privately trusted). Otherwise generate a private CA and an agent certificate, preserved across upgrades. |
 | compatibility.openshift | bool | `false` | Treat the cluster as OpenShift: pods leave runAsUser to the restricted-v2 SCC, which assigns a UID from the namespace range. Detected automatically from the SecurityContextConstraints API; set it when rendering without cluster access (helm template). |
 | controller.affinity | object | `{}` | Affinity settings for the controller pods. When empty and `controller.replicas` is above 1, the replicas prefer different nodes. |
 | controller.command | string | `"/everest-controller"` | Command to run in the controller container. |
@@ -156,6 +170,7 @@ The following table shows the configurable parameters of the OpenEverest chart a
 | server.affinity | object | `{}` | Affinity settings for the server pod. |
 | server.apiRequestsRateLimit | int | `100` | Set the allowed number of requests per second. |
 | server.command | string | `"/everest-api"` | Command to run in the server container. |
+| server.enabled | bool | `true` | Deploy the hub API server and UI. Disable for a spoke installation. |
 | server.env | list | `[]` | Additional environment variables to pass to the server deployment. |
 | server.image | object | `{"pullPolicy":"IfNotPresent","repository":"ghcr.io/openeverest/openeverest","tag":""}` | Image to use for the server container. |
 | server.image.pullPolicy | string | `"IfNotPresent"` | Pull policy for the server image. |
