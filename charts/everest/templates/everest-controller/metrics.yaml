@@ -35,20 +35,6 @@ subjects:
   name: everest-controller-manager
   namespace: {{ include "everest.namespace" $ }}
 ---
-# Bind it to whatever scrapes the controller's metrics endpoint. The
-# openeverest_* metrics name every namespace, instance and backup storage, so
-# anyone with this role sees the whole inventory, whatever their OpenEverest
-# permissions.
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
-metadata:
-  name: everest-metrics-reader
-rules:
-- nonResourceURLs:
-  - /metrics
-  verbs:
-  - get
----
 apiVersion: v1
 kind: Service
 metadata:
