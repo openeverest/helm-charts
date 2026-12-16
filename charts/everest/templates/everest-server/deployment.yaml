@@ -45,11 +45,8 @@ spec:
       topologySpreadConstraints:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      volumes:
-      - name: jwt-secret
-        secret:
-          secretName: everest-jwt
       {{- if .Values.server.tls.enabled }}
+      volumes:
       - name: tls-certs
         secret:
           secretName: {{ .Values.server.tls.secret.name }}
@@ -83,10 +80,8 @@ spec:
             drop:
             - ALL
           readOnlyRootFilesystem: true
-        volumeMounts:
-        - name: jwt-secret
-          mountPath: /etc/jwt
         {{- if .Values.server.tls.enabled }}
+        volumeMounts:
         - name: tls-certs
           mountPath: {{ $tlsCertsPath }}
           readOnly: true
