@@ -163,12 +163,19 @@ The following table shows the configurable parameters of the OpenEverest chart a
 | server.image.tag | string | `""` | Tag for the server image. Defaults to `.Chart.AppVersion` if not set. |
 | server.initialAdminPassword | string | `""` | The initial password configured for the admin user. If unset, a random password is generated. It is strongly recommended to reset the admin password after installation. |
 | server.jwtKey | string | `""` | Key for signing JWT tokens. This needs to be an RSA private key. This is created during installation only. To update the key after installation, you need to manually update the `everest-jwt` Secret or use everestctl. |
+| server.metrics.enabled | bool | `false` | Serves the API server's Prometheus metrics (`openeverest_rbac_*`, Go and process metrics) on their own port. |
+| server.metrics.port | int | `8443` | Port of the metrics endpoint. |
+| server.metrics.secure | bool | `true` | Serves the metrics over HTTPS with a self-signed certificate, letting through only a scrape whose token the Kubernetes API authenticates and authorizes to get `/metrics`: bind the `everest-metrics-reader` ClusterRole to the service account that scrapes it. false serves plain HTTP to anyone who can reach the port. |
+| server.metrics.serviceMonitor.enabled | bool | `false` | Creates a Prometheus Operator ServiceMonitor for the API server's metrics endpoint. It scrapes every replica, as each counts its own requests. Needs the monitoring.coreos.com CRDs. |
+| server.metrics.serviceMonitor.interval | string | `""` | Scrape interval. Empty: the Prometheus default. |
+| server.metrics.serviceMonitor.labels | object | `{}` | Additional labels for the ServiceMonitor, e.g. the ones your Prometheus selects ServiceMonitors by. |
 | server.nodeSelector | object | `{}` | Node selector for the server pod. |
 | server.oidc | object | `{}` | OIDC configuration for Everest. These settings are applied during installation only. To change the settings after installation, you need to manually update the `everest-settings` ConfigMap. |
 | server.rbac | object | `{"enabled":false,"policy":"g, admin, role:admin\n"}` | Settings for RBAC. These settings are applied during installation only. To change the settings after installation, you need to manually update the `everest-rbac` ConfigMap. |
 | server.rbac.enabled | bool | `false` | If set, enables RBAC for Everest. |
 | server.rbac.policy | string | `"g, admin, role:admin\n"` | RBAC policy configuration. Ignored if `rbac.enabled` is false. |
 | server.resources | object | `{"limits":{"cpu":"200m","memory":"500Mi"},"requests":{"cpu":"100m","memory":"20Mi"}}` | Resources to allocate for the server container. |
+| server.reviewRequestsInFlightPerUser | int | `16` | The most self-access reviews and authorization dry runs (`dryRun=Authorization`) a user may have in flight at once on each API server replica; above it the replica answers 429 with `Retry-After`. It is a per-replica limit, as the kube-apiserver's in-flight limits are: with N replicas a user may have up to N times as many in flight across them. Normal use of the UI never reaches it. |
 | server.service | object | `{"loadBalancerClass":"","name":"everest","port":8080,"type":"ClusterIP"}` | Service configuration for the server. |
 | server.service.loadBalancerClass | string | `""` | LoadBalancer class for the service. Only applies when `service.type=LoadBalancer`. Ref: https://kubernetes.io/docs/concepts/services-networking/service/#load-balancer-class |
 | server.service.name | string | `"everest"` | Name of the service for everest |

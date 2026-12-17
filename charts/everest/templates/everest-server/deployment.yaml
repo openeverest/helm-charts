@@ -59,6 +59,11 @@ spec:
         - {{ .Values.server.command }}
         ports:
           - containerPort: {{ .Values.server.service.port }}
+          {{- if .Values.server.metrics.enabled }}
+          - containerPort: {{ .Values.server.metrics.port }}
+            name: metrics
+            protocol: TCP
+          {{- end }}
         readinessProbe:
           httpGet:
             path: /healthz
@@ -113,6 +118,14 @@ spec:
           value: {{ (include "everest.versionMetadataURL" .) }}
         - name: PORT
           value: {{ .Values.server.service.port | quote }}
+        - name: REVIEW_REQUESTS_IN_FLIGHT_PER_USER
+          value: {{ .Values.server.reviewRequestsInFlightPerUser | quote }}
+        {{- if .Values.server.metrics.enabled }}
+        - name: METRICS_BIND_ADDRESS
+          value: {{ printf ":%v" .Values.server.metrics.port | quote }}
+        - name: METRICS_SECURE
+          value: {{ .Values.server.metrics.secure | quote }}
+        {{- end }}
         - name: NAMESPACE
           valueFrom:
             fieldRef:
