@@ -1,0 +1,5 @@
+{{- include "everest-crds.extensionCheck" (dict "root" . "release" .Values.release "annotations" .Values.annotations) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: passed

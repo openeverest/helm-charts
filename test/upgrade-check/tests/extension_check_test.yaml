@@ -1,0 +1,354 @@
+suite: extension check
+templates:
+  - templates/extension-check.yaml
+# The fake cluster can only list the kinds it holds objects of, so a test that
+# has the CRD of Providers or of MonitoringClasses holds at least one of them.
+kubernetesProvider:
+  scheme:
+    apiextensions.k8s.io/v1/CustomResourceDefinition:
+      gvr:
+        group: apiextensions.k8s.io
+        version: v1
+        resource: customresourcedefinitions
+      namespaced: false
+    core.openeverest.io/v1alpha1/Provider:
+      gvr:
+        group: core.openeverest.io
+        version: v1alpha1
+        resource: providers
+      namespaced: false
+    monitoring.openeverest.io/v1alpha1/MonitoringClass:
+      gvr:
+        group: monitoring.openeverest.io
+        version: v1alpha1
+        resource: monitoringclasses
+      namespaced: false
+  objects: []
+tests:
+  - it: passes on a fresh install, which finds no core CRDs
+    set: &release
+      release: 2.2.0
+      annotations:
+        openeverest.io/contract-version: 2.2.0
+        openeverest.io/min-contract-version: 2.1.0
+    kubernetesProvider:
+      objects:
+        # OpenEverest 1.x, which can run next to 2.x during a migration.
+        - apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          metadata:
+            name: databaseclusters.everest.percona.com
+            labels:
+              everest.percona.com/crd: "true"
+          spec:
+            group: everest.percona.com
+        - &psmdbTooOld
+          apiVersion: core.openeverest.io/v1alpha1
+          kind: Provider
+          metadata:
+            name: psmdb
+            annotations:
+              openeverest.io/contract-version: 2.0.0
+    asserts:
+      - containsDocument: &passed
+          kind: ConfigMap
+          apiVersion: v1
+          name: passed
+
+  - it: passes when OpenEverest runs no extensions
+    set: *release
+    kubernetesProvider:
+      objects:
+        - &instancesCRD
+          apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          metadata:
+            name: instances.core.openeverest.io
+            labels:
+              everest.percona.com/crd: "true"
+              openeverest.io/version: 2.1.0
+          spec:
+            group: core.openeverest.io
+    asserts:
+      - containsDocument: *passed
+
+  - it: passes when every extension was built for the minimum or later
+    set: *release
+    kubernetesProvider:
+      objects:
+        - &providersCRD
+          apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          metadata:
+            name: providers.core.openeverest.io
+            labels:
+              everest.percona.com/crd: "true"
+              openeverest.io/version: 2.1.0
+          spec:
+            group: core.openeverest.io
+        - &monitoringClassesCRD
+          apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          metadata:
+            name: monitoringclasses.monitoring.openeverest.io
+            labels:
+              everest.percona.com/crd: "true"
+              openeverest.io/version: 2.1.0
+          spec:
+            group: monitoring.openeverest.io
+        - apiVersion: core.openeverest.io/v1alpha1
+          kind: Provider
+          metadata:
+            name: psmdb
+            annotations:
+              openeverest.io/contract-version: 2.1.0
+        # A Provider whose chart doesn't stamp it: the provider build that
+        # last started records its stamp in status.contractVersion.
+        - apiVersion: core.openeverest.io/v1alpha1
+          kind: Provider
+          metadata:
+            name: pg
+          status:
+            contractVersion: 2.2.0
+        - apiVersion: monitoring.openeverest.io/v1alpha1
+          kind: MonitoringClass
+          metadata:
+            name: pmm
+            annotations:
+              openeverest.io/contract-version: 2.1.0+build.7
+    asserts:
+      - containsDocument: *passed
+
+  - it: does not check a chart without the min-contract-version annotation, as built from main
+    set:
+      release: 2.0.0-dev.2
+    kubernetesProvider:
+      objects:
+        - *providersCRD
+        - *psmdbTooOld
+    asserts:
+      - containsDocument: *passed
+
+  - it: refuses to leave a Provider below the minimum
+    set: *release
+    kubernetesProvider:
+      objects:
+        - *providersCRD
+        - *psmdbTooOld
+    asserts:
+      - failedTemplate:
+          errorMessage: >-
+            OpenEverest 2.2.0 supports extensions built for OpenEverest 2.1.0
+            or later, and this cluster runs extensions built for an older one:
+            Provider psmdb (2.0.0). Upgrade them to releases built for
+            OpenEverest 2.1.0 or later first. To upgrade OpenEverest anyway,
+            add psmdb@2.2.0 to acknowledgedExtensions.
+
+  - it: names every extension it refuses in one message
+    set: *release
+    kubernetesProvider:
+      objects:
+        - *providersCRD
+        - *monitoringClassesCRD
+        - *psmdbTooOld
+        - apiVersion: core.openeverest.io/v1alpha1
+          kind: Provider
+          metadata:
+            name: pg
+          status:
+            contractVersion: 2.0.0
+        - &pmmTooOld
+          apiVersion: monitoring.openeverest.io/v1alpha1
+          kind: MonitoringClass
+          metadata:
+            name: pmm
+            annotations:
+              openeverest.io/contract-version: 2.1.0-rc.1
+        - apiVersion: monitoring.openeverest.io/v1alpha1
+          kind: MonitoringClass
+          metadata:
+            name: prometheus
+            annotations:
+              openeverest.io/contract-version: 2.2.0
+    asserts:
+      - failedTemplate:
+          errorPattern: '^OpenEverest 2\.2\.0 supports extensions built for OpenEverest 2\.1\.0 or later, and this cluster runs extensions built for an older one: [^:]+\. Upgrade them to releases built for OpenEverest 2\.1\.0 or later first\. To upgrade OpenEverest anyway, add [^ ]+(, [^ ]+)* to acknowledgedExtensions\.$'
+      - failedTemplate:
+          errorPattern: '[:,] Provider psmdb \(2\.0\.0\)[,.]'
+      - failedTemplate:
+          errorPattern: '[:,] Provider pg \(2\.0\.0\)[,.]'
+      - failedTemplate:
+          errorPattern: '[:,] MonitoringClass pmm \(2\.1\.0-rc\.1\)[,.]'
+      - failedTemplate:
+          errorPattern: ' add (.+, )?psmdb@2\.2\.0[, ]'
+      - failedTemplate:
+          errorPattern: ' add (.+, )?pg@2\.2\.0[, ]'
+      - failedTemplate:
+          errorPattern: ' add (.+, )?pmm@2\.2\.0[, ]'
+      # Three extensions, and not prometheus, which is supported.
+      - failedTemplate:
+          errorPattern: '^[^()]*(\([^()]*\)[^()]*){3}$'
+
+  - it: reads a Provider's openeverest.io/contract-version annotation before its status
+    set: *release
+    kubernetesProvider:
+      objects:
+        - *providersCRD
+        - apiVersion: core.openeverest.io/v1alpha1
+          kind: Provider
+          metadata:
+            name: psmdb
+            annotations:
+              openeverest.io/contract-version: 2.0.0
+          status:
+            contractVersion: 2.2.0
+    asserts:
+      - failedTemplate:
+          errorPattern: ': Provider psmdb \(2\.0\.0\)\. '
+
+  - it: passes an extension acknowledged on the release being installed
+    set:
+      <<: *release
+      acknowledgedExtensions:
+        - psmdb@2.2.0
+    kubernetesProvider:
+      objects:
+        - *providersCRD
+        - *psmdbTooOld
+    asserts:
+      - containsDocument: *passed
+
+  - it: passes an acknowledgement on an earlier release that serves the same contract, as after a patch release
+    set:
+      release: 2.2.1
+      annotations:
+        openeverest.io/contract-version: 2.2.0
+        openeverest.io/min-contract-version: 2.1.0
+      acknowledgedExtensions:
+        - " psmdb @ 2.2.0 "
+    kubernetesProvider:
+      objects:
+        - *providersCRD
+        - *psmdbTooOld
+    asserts:
+      - containsDocument: *passed
+
+  - it: passes an extension whose own chart acknowledges the release being installed
+    set: *release
+    kubernetesProvider:
+      objects:
+        - *monitoringClassesCRD
+        - apiVersion: monitoring.openeverest.io/v1alpha1
+          kind: MonitoringClass
+          metadata:
+            name: pmm
+            annotations:
+              openeverest.io/contract-version: 2.0.0
+              openeverest.io/compatibility-acknowledged: 2.2.0
+    asserts:
+      - containsDocument: *passed
+
+  - it: refuses an acknowledgement of a later release, which holds only once that release is installed
+    set:
+      <<: *release
+      acknowledgedExtensions:
+        - psmdb@2.3.0
+    kubernetesProvider:
+      objects:
+        - *providersCRD
+        - *psmdbTooOld
+    asserts:
+      - failedTemplate:
+          errorPattern: ': Provider psmdb \(2\.0\.0\)\. .* add psmdb@2\.2\.0 to acknowledgedExtensions\.$'
+
+  - it: refuses an acknowledgement that no longer holds, made before this release changed the contract
+    set:
+      <<: *release
+      acknowledgedExtensions:
+        - psmdb@2.1.0
+    kubernetesProvider:
+      objects:
+        - *providersCRD
+        - apiVersion: core.openeverest.io/v1alpha1
+          kind: Provider
+          metadata:
+            name: psmdb
+            annotations:
+              openeverest.io/contract-version: 2.0.0
+              openeverest.io/compatibility-acknowledged: 2.1.0
+    asserts:
+      - failedTemplate:
+          errorPattern: ': Provider psmdb \(2\.0\.0\)\. .* add psmdb@2\.2\.0 to acknowledgedExtensions\.$'
+
+  - it: acknowledges only the extensions the list names
+    set:
+      <<: *release
+      acknowledgedExtensions:
+        - psmdb@2.2.0
+    kubernetesProvider:
+      objects:
+        - *providersCRD
+        - *monitoringClassesCRD
+        - *psmdbTooOld
+        - *pmmTooOld
+    asserts:
+      - failedTemplate:
+          errorMessage: >-
+            OpenEverest 2.2.0 supports extensions built for OpenEverest 2.1.0
+            or later, and this cluster runs extensions built for an older one:
+            MonitoringClass pmm (2.1.0-rc.1). Upgrade them to releases built
+            for OpenEverest 2.1.0 or later first. To upgrade OpenEverest
+            anyway, add pmm@2.2.0 to acknowledgedExtensions.
+
+  - it: acknowledges nothing with a list that has an entry without a release
+    set:
+      <<: *release
+      acknowledgedExtensions:
+        - psmdb@2.2.0
+        - pg
+    kubernetesProvider:
+      objects:
+        - *providersCRD
+        - *psmdbTooOld
+    asserts:
+      - failedTemplate:
+          errorPattern: ': Provider psmdb \(2\.0\.0\)\. '
+
+  - it: acknowledges nothing with a list that names an extension twice
+    set:
+      <<: *release
+      acknowledgedExtensions:
+        - psmdb@2.2.0
+        - psmdb@2.2.1
+    kubernetesProvider:
+      objects:
+        - *providersCRD
+        - *psmdbTooOld
+    asserts:
+      - failedTemplate:
+          errorPattern: ': Provider psmdb \(2\.0\.0\)\. '
+
+  - it: does not refuse extensions without a stamp, or with an invalid one
+    set: *release
+    kubernetesProvider:
+      objects:
+        - *providersCRD
+        - *monitoringClassesCRD
+        - apiVersion: core.openeverest.io/v1alpha1
+          kind: Provider
+          metadata:
+            name: legacy
+        - apiVersion: core.openeverest.io/v1alpha1
+          kind: Provider
+          metadata:
+            name: short
+          status:
+            contractVersion: "2.0"
+        - apiVersion: monitoring.openeverest.io/v1alpha1
+          kind: MonitoringClass
+          metadata:
+            name: custom
+            annotations:
+              openeverest.io/contract-version: v2.0.0
+    asserts:
+      - containsDocument: *passed

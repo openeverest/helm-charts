@@ -15,8 +15,9 @@
 # this chart through `make crds-gen`. CRDs synced from an OpenEverest that does
 # not stamp them yet carry none: the chart then gets no window annotations,
 # only a warning. The everest-crds chart's upgrade check
-# (templates/check-upgrade.tpl) reads openeverest.io/upgradable-from from its
-# own Chart.yaml.
+# (templates/check-upgrade.tpl) reads openeverest.io/upgradable-from, and to
+# check the installed extensions openeverest.io/min-contract-version and
+# openeverest.io/contract-version, from its own Chart.yaml.
 #
 # Usage:
 #   CHART_FILE=Chart.yaml \

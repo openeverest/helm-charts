@@ -1,0 +1,2 @@
+{{- /* The extensions the upgrade check couldn't check (see everest-crds.extensionNotes in _helpers.tpl). */ -}}
+{{- include "everest-crds.extensionNotes" (dict "root" . "release" .Chart.AppVersion "annotations" .Chart.Annotations) }}
