@@ -30,3 +30,4 @@ crds-gen:
 		build $(OPENEVEREST_REPO_URL)/$(CRD_DIR)?ref=$(OPENEVEREST_CRD_VERSION) > $(CRD_SUBCHART_DIR)/$$crd_tmp_file --output templates;
 
 	@bash $(CRD_SUBCHART_DIR)/scripts/labels.sh templates "everest.percona.com/crd=true,$(VERSION_LABEL)=$(VERSION)";
+	@bash $(CRD_SUBCHART_DIR)/scripts/acknowledged-extensions.sh templates

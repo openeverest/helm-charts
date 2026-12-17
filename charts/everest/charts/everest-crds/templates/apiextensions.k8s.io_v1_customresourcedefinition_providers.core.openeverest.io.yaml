@@ -6,6 +6,7 @@ metadata:
     openeverest.io/contract-version: 2.0.0-alpha.1.next
     openeverest.io/min-contract-version: 2.0.0-alpha.1
     openeverest.io/upgradable-from: ""
+    openeverest.io/acknowledged-extensions: "{{ include `everest-crds.acknowledgedExtensionsAnnotation` . }}"
   name: providers.core.openeverest.io
   labels:
     everest.percona.com/crd: "true"

@@ -55,6 +55,7 @@ check-bundled-compat: ## Refuse a chart whose locked OCI dependencies are outsid
 release-crds:
 	VERSION=$(VERSION) \
 	$(MAKE) release -C charts/everest-crds
+	$(MAKE) link-crds
 
 
 .PHONY: release
@@ -120,15 +121,25 @@ helm-unittest: ## Install the helm-unittest plugin into bin/helm-plugins at the 
 	@HELM_PLUGINS=$(HELM_PLUGINS_DIR) $(HELM) plugin list | grep -q '^unittest' || \
 		HELM_PLUGINS=$(HELM_PLUGINS_DIR) $(HELM) plugin install https://github.com/helm-unittest/helm-unittest --version $(HELM_UNITTEST_VERSION)
 
+# crds/ holds copies of the CRD templates rather than links to them: Helm
+# applies crds/ without rendering it, so the copies leave out the lines whose
+# value is a template, such as the openeverest.io/acknowledged-extensions
+# annotation (charts/everest-crds/scripts/acknowledged-extensions.sh). Any other
+# template syntax fails the target. OpenEverest's dev tooling runs
+# `make link-crds` on the chart it embeds, so the target keeps its name.
 .PHONY: link-crds
-link-crds:
+link-crds: ## Copy the CRD templates into crds/, without the lines whose value is a template.
 	@mkdir -p crds
-	@# Drop the links to CRDs that crds-gen no longer writes.
-	@find crds -maxdepth 1 -type l -name '*.yaml' -delete
+	@# Drop the CRDs that crds-gen no longer writes, and the links earlier versions made.
+	@find crds -maxdepth 1 -name '*.yaml' \( -type f -o -type l \) -delete
 	@for crd in charts/everest-crds/templates/*.yaml; do \
-		ln -sf "../$${crd}" crds/; \
-		echo "Linked $$crd → crds/"; \
+		grep -v '^ *[^ ]*: "{{.*}}"$$' "$$crd" > "crds/$$(basename "$$crd")" || exit 1; \
+		echo "Copied $$crd → crds/"; \
 	done
+	@if grep -l '{{' crds/*.yaml; then \
+		echo "error: the files above in crds/ carry template syntax, which Helm would apply unrendered" >&2; \
+		exit 1; \
+	fi
 
 OPENEVEREST_REPO_URL ?= https://github.com/openeverest/openeverest
 CRD_DIR ?= config/crd

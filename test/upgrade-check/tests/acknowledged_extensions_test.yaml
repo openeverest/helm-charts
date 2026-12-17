@@ -1,0 +1,31 @@
+suite: acknowledged extensions
+templates:
+  # A CRD template of the everest-crds chart, as crds-gen writes it.
+  - templates/providers-crd.yaml
+tests:
+  - it: publishes no acknowledgements by default
+    asserts:
+      - equal:
+          path: metadata.annotations["openeverest.io/acknowledged-extensions"]
+          value: ""
+
+  - it: publishes the acknowledgements comma-separated
+    set:
+      acknowledgedExtensions:
+        - psmdb@2.2.0
+        - pmm@2.1.0
+    asserts:
+      - equal:
+          path: metadata.annotations["openeverest.io/acknowledged-extensions"]
+          value: psmdb@2.2.0,pmm@2.1.0
+
+  - it: publishes an invalid list as written, which acknowledges nothing
+    set:
+      acknowledgedExtensions:
+        - " psmdb @ 2.2.0"
+        - pg
+        - 'say "hi"\'
+    asserts:
+      - equal:
+          path: metadata.annotations["openeverest.io/acknowledged-extensions"]
+          value: ' psmdb @ 2.2.0,pg,say "hi"\'

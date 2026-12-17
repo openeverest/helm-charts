@@ -191,6 +191,19 @@ OpenEverest that no longer supports them.
 {{- end -}}
 
 {{/*
+everest-crds.acknowledgedExtensionsAnnotation renders acknowledgedExtensions,
+comma-separated, as the value of the openeverest.io/acknowledged-extensions
+annotation on every CRD of this chart, escaped for the double-quoted string
+scripts/acknowledged-extensions.sh puts it in. Providers when they start, and
+provider charts when they render, read it there and honour each entry while it
+holds, as everest-crds.extensions does; a list that doesn't parse acknowledges
+nothing.
+*/}}
+{{- define "everest-crds.acknowledgedExtensionsAnnotation" -}}
+{{- include "everest-crds.acknowledgedExtensions" . | toJson | trimPrefix "\"" | trimSuffix "\"" -}}
+{{- end -}}
+
+{{/*
 everest-crds.contract.acknowledgementHolds returns "true" when an
 acknowledgement naming the OpenEverest release ack holds on an OpenEverest
 that serves contractVersion and is the release coreVersion: while
