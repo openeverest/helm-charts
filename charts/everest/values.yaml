@@ -77,7 +77,7 @@ server:
   # at once on each API server replica; above it the replica answers 429 with `Retry-After`.
   # It is a per-replica limit, as the kube-apiserver's in-flight limits are: with N replicas a user may have up to
   # N times as many in flight across them. Normal use of the UI never reaches it.
-  reviewRequestsInFlightPerUser: 8
+  reviewRequestsInFlightPerUser: 16
   metrics:
     # -- Serves the API server's Prometheus metrics (`openeverest_rbac_*`, Go and process metrics) on their own port.
     enabled: false
