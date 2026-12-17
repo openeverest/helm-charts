@@ -190,6 +190,85 @@ tests:
       - containsDocument: *passed
 
   - it: names every release the installed core CRDs carry
+    set:
+      release: 2.0.0-alpha.3
+      annotations:
+        openeverest.io/upgradable-from: ""
+    kubernetesProvider:
+      objects:
+        - apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          metadata:
+            name: instances.core.openeverest.io
+            labels:
+              everest.percona.com/crd: "true"
+              everest.percona.com/version: 2.0.0-alpha.1
+          spec:
+            group: core.openeverest.io
+        - apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          metadata:
+            name: backups.backup.openeverest.io
+            labels:
+              everest.percona.com/crd: "true"
+              openeverest.io/version: 2.0.0-alpha.2
+          spec:
+            group: backup.openeverest.io
+        - apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          metadata:
+            name: providers.core.openeverest.io
+            labels:
+              everest.percona.com/crd: "true"
+              openeverest.io/version: 2.0.0-alpha.2
+          spec:
+            group: core.openeverest.io
+    asserts:
+      - failedTemplate:
+          errorPattern: "can't upgrade OpenEverest (2\\.0\\.0-alpha\\.1, 2\\.0\\.0-alpha\\.2|2\\.0\\.0-alpha\\.2, 2\\.0\\.0-alpha\\.1) in place"
+
+  - it: refuses a fresh-install release older than the one installed
+    set: *freshInstall
+    kubernetesProvider:
+      objects: &alpha3
+        - apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          metadata:
+            name: instances.core.openeverest.io
+            labels:
+              everest.percona.com/crd: "true"
+              openeverest.io/version: 2.0.0-alpha.3
+          spec:
+            group: core.openeverest.io
+    asserts:
+      - failedTemplate:
+          errorMessage: >-
+            OpenEverest 2.0.0-alpha.2 is older than OpenEverest 2.0.0-alpha.3,
+            which this cluster runs: rolling back or downgrading in place isn't
+            supported. To try it anyway, set
+            upgrade.acknowledgeUnsupportedFrom=2.0.0-alpha.3.
+
+  - it: refuses rolling back to a release older than the one installed
+    set: *upgradableFromRCs
+    kubernetesProvider:
+      objects:
+        - apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          metadata:
+            name: instances.core.openeverest.io
+            labels:
+              everest.percona.com/crd: "true"
+              openeverest.io/version: 2.0.1
+          spec:
+            group: core.openeverest.io
+    asserts:
+      - failedTemplate:
+          errorMessage: >-
+            OpenEverest 2.0.0 is older than OpenEverest 2.0.1, which this
+            cluster runs: rolling back or downgrading in place isn't supported.
+            To try it anyway, set upgrade.acknowledgeUnsupportedFrom=2.0.1.
+
+  - it: names only the newer releases on a downgrade
     set: *freshInstall
     kubernetesProvider:
       objects:
@@ -208,7 +287,7 @@ tests:
             name: backups.backup.openeverest.io
             labels:
               everest.percona.com/crd: "true"
-              openeverest.io/version: 2.0.0-dev.4
+              openeverest.io/version: 2.0.0-alpha.3
           spec:
             group: backup.openeverest.io
         - apiVersion: apiextensions.k8s.io/v1
@@ -217,9 +296,80 @@ tests:
             name: providers.core.openeverest.io
             labels:
               everest.percona.com/crd: "true"
+              openeverest.io/version: 2.0.0-beta.1
+          spec:
+            group: core.openeverest.io
+    asserts:
+      - failedTemplate:
+          errorPattern: "^OpenEverest 2\\.0\\.0-alpha\\.2 is older than OpenEverest (2\\.0\\.0-alpha\\.3, 2\\.0\\.0-beta\\.1|2\\.0\\.0-beta\\.1, 2\\.0\\.0-alpha\\.3), which this cluster runs"
+
+  - it: passes a downgrade acknowledged for the installed release
+    set:
+      <<: *freshInstall
+      upgrade:
+        acknowledgeUnsupportedFrom: 2.0.0-alpha.3
+    kubernetesProvider:
+      objects: *alpha3
+    asserts:
+      - containsDocument: *passed
+
+  - it: refuses a downgrade acknowledged for another release
+    set:
+      <<: *upgradableFromRCs
+      upgrade:
+        acknowledgeUnsupportedFrom: 2.0.1
+    kubernetesProvider:
+      objects:
+        - apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          metadata:
+            name: instances.core.openeverest.io
+            labels:
+              everest.percona.com/crd: "true"
+              openeverest.io/version: 2.0.2
+          spec:
+            group: core.openeverest.io
+    asserts:
+      - failedTemplate:
+          errorMessage: >-
+            OpenEverest 2.0.0 is older than OpenEverest 2.0.2, which this
+            cluster runs: rolling back or downgrading in place isn't supported.
+            To try it anyway, set upgrade.acknowledgeUnsupportedFrom=2.0.2.
+
+  - it: orders pre-releases by SemVer precedence, which puts 2.0.0-dev.4 above 2.0.0-alpha.2
+    set: *freshInstall
+    kubernetesProvider:
+      objects:
+        - apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          metadata:
+            name: instances.core.openeverest.io
+            labels:
+              everest.percona.com/crd: "true"
               openeverest.io/version: 2.0.0-dev.4
           spec:
             group: core.openeverest.io
     asserts:
       - failedTemplate:
-          errorPattern: "can't upgrade OpenEverest (2\\.0\\.0-alpha\\.1, 2\\.0\\.0-dev\\.4|2\\.0\\.0-dev\\.4, 2\\.0\\.0-alpha\\.1) in place"
+          errorMessage: >-
+            OpenEverest 2.0.0-alpha.2 is older than OpenEverest 2.0.0-dev.4,
+            which this cluster runs: rolling back or downgrading in place isn't
+            supported. To try it anyway, set
+            upgrade.acknowledgeUnsupportedFrom=2.0.0-dev.4.
+
+  - it: never takes a release that is not a SemVer version for a newer one
+    set: *freshInstall
+    kubernetesProvider:
+      objects:
+        - apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          metadata:
+            name: instances.core.openeverest.io
+            labels:
+              everest.percona.com/crd: "true"
+              openeverest.io/version: "2.1"
+          spec:
+            group: core.openeverest.io
+    asserts:
+      - failedTemplate:
+          errorPattern: "^OpenEverest 2\\.0\\.0-alpha\\.2 needs a fresh install: it can't upgrade OpenEverest 2\\.1 in place\\. .* set upgrade\\.acknowledgeUnsupportedFrom=2\\.1\\.$"
