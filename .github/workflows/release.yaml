@@ -57,7 +57,7 @@ jobs:
         if: ${{ env.IS_RC == '1' }}
         run: |
           cd charts/everest
-          make release-dev
+          make release-dev UPGRADE_CHECK=true
 
       - name: Prepare release
         if: ${{ env.IS_RC == '0' }}
