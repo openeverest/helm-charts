@@ -1,0 +1,101 @@
+suite: extension notes
+templates:
+  - templates/NOTES.txt
+kubernetesProvider:
+  scheme:
+    apiextensions.k8s.io/v1/CustomResourceDefinition:
+      gvr:
+        group: apiextensions.k8s.io
+        version: v1
+        resource: customresourcedefinitions
+      namespaced: false
+    core.openeverest.io/v1alpha1/Provider:
+      gvr:
+        group: core.openeverest.io
+        version: v1alpha1
+        resource: providers
+      namespaced: false
+    monitoring.openeverest.io/v1alpha1/MonitoringClass:
+      gvr:
+        group: monitoring.openeverest.io
+        version: v1alpha1
+        resource: monitoringclasses
+      namespaced: false
+  objects: []
+tests:
+  - it: lists the extensions the upgrade check couldn't check
+    set: &release
+      release: 2.2.0
+      annotations:
+        openeverest.io/contract-version: 2.2.0
+        openeverest.io/min-contract-version: 2.1.0
+    kubernetesProvider:
+      objects:
+        - &providersCRD
+          apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          metadata:
+            name: providers.core.openeverest.io
+            labels:
+              everest.percona.com/crd: "true"
+              openeverest.io/version: 2.1.0
+          spec:
+            group: core.openeverest.io
+        - apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          metadata:
+            name: monitoringclasses.monitoring.openeverest.io
+            labels:
+              everest.percona.com/crd: "true"
+              openeverest.io/version: 2.1.0
+          spec:
+            group: monitoring.openeverest.io
+        - apiVersion: core.openeverest.io/v1alpha1
+          kind: Provider
+          metadata:
+            name: legacy
+        - apiVersion: core.openeverest.io/v1alpha1
+          kind: Provider
+          metadata:
+            name: short
+          status:
+            contractVersion: "2.0"
+        - apiVersion: monitoring.openeverest.io/v1alpha1
+          kind: MonitoringClass
+          metadata:
+            name: custom
+            annotations:
+              openeverest.io/contract-version: v2.0.0
+    asserts:
+      - matchRegexRaw:
+          pattern: '^OpenEverest 2\.2\.0 supports extensions built for OpenEverest 2\.1\.0 or later\. These couldn''t be checked:\n(  - [^\n]+\n){3}Upgrade any of them that was built for an older OpenEverest\.\n?$'
+      - matchRegexRaw:
+          pattern: '\n  - Provider legacy does not declare the OpenEverest it was built for\.\n'
+      - matchRegexRaw:
+          pattern: '\n  - Provider short declares an invalid OpenEverest version "2\.0"\.\n'
+      - matchRegexRaw:
+          pattern: '\n  - MonitoringClass custom declares an invalid OpenEverest version "v2\.0\.0"\.\n'
+
+  - it: is empty when the upgrade check checked every extension
+    set:
+      <<: *release
+      acknowledgedExtensions:
+        - psmdb@2.2.0
+    kubernetesProvider:
+      objects:
+        - *providersCRD
+        - apiVersion: core.openeverest.io/v1alpha1
+          kind: Provider
+          metadata:
+            name: psmdb
+            annotations:
+              openeverest.io/contract-version: 2.0.0
+        - apiVersion: core.openeverest.io/v1alpha1
+          kind: Provider
+          metadata:
+            name: pg
+            annotations:
+              openeverest.io/contract-version: 2.2.0
+    asserts:
+      - equalRaw:
+          value: ""

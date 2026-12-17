@@ -154,9 +154,18 @@ The `everest-crds` chart refuses an in-place upgrade from an OpenEverest release
 
 It fails the render before anything is applied, so a refused upgrade leaves no failed release behind. `upgrade.acknowledgeUnsupportedFrom` (`everest-crds.upgrade.acknowledgeUnsupportedFrom` when the `openeverest` chart installs the CRDs) lets an upgrade from the release it names through. `helm template` and Argo CD render without a cluster, so the check finds no CRDs and passes there.
 
+On an upgrade, `check-upgrade.tpl` then calls `everest-crds.extensionCheck`, which refuses to leave installed extensions behind. A release supports the extensions built for the OpenEverest release in the `openeverest.io/min-contract-version` annotation of its own `Chart.yaml` or later; `annotate-chart` records it with `openeverest.io/contract-version` under the same `UPGRADE_CHECK=true`, and without it no extension is checked. The check reads the contract version each extension was built against, its stamp:
+
+- for a Provider, its `openeverest.io/contract-version` annotation, written by its chart, or else `status.contractVersion`, written by the provider build that last started;
+- for a MonitoringClass, its `openeverest.io/contract-version` annotation.
+
+Plugins don't record one yet, so they aren't checked. The check fails, naming every extension whose stamp is below the minimum by SemVer 2.0.0 precedence, unless the extension is acknowledged. An extension without a stamp, or with one that isn't a SemVer 2.0.0 version, isn't refused: the chart's `NOTES.txt` lists it after a standalone install or upgrade.
+
+Users acknowledge extensions in the `acknowledgedExtensions` value (`everest-crds.acknowledgedExtensions` when the `openeverest` chart installs the CRDs): a list of `<name>@<release>` entries, where `<name>` names the extension's Provider, MonitoringClass or Plugin and `<release>` the OpenEverest release it is acknowledged on. An entry holds on an OpenEverest release while the contract version it serves (its `openeverest.io/contract-version`) <= `<release>` <= that release, as OpenEverest's `contract.AcknowledgementHolds` decides: it lasts through the releases that keep the contract, expires with the first one that changes it, and does nothing before `<release>` is installed. Bare names aren't accepted, because they would carry over every upgrade. A list with an entry that doesn't parse, or that names an extension twice, acknowledges nothing, as OpenEverest's `contract.ParseAcknowledgedExtensions` reads it. The check honours an entry that holds on the release being installed and, like OpenEverest, the `openeverest.io/compatibility-acknowledged` annotation an extension's chart writes on its root object.
+
 The template's file name doesn't end in `.yaml` because `crds-gen` and the release scripts treat every `templates/*.yaml` as a CRD.
 
-`make test-unit` runs the check against mocked clusters with the suites in `test/upgrade-check` at the repository root, whose chart links to the real `_helpers.tpl`.
+`make test-unit` runs the checks against mocked clusters with the suites in `test/upgrade-check` at the repository root, whose chart links to the real `_helpers.tpl`.
 
 ---
 
@@ -175,7 +184,7 @@ This single command:
 2. Stamps `version` (= `CHART_VERSION`) and `appVersion` (= `VERSION`) in the `Chart.yaml` files (`openeverest`, `everest-crds`)
 3. Updates image references in `values.yaml`
 4. Re-pins dependency versions in `Chart.yaml`
-5. Records in the `openeverest` `Chart.yaml` annotations the release (`openeverest.io/version` = `VERSION`) and the compatibility window that OpenEverest stamps on its CRDs (`openeverest.io/contract-version`, `openeverest.io/min-contract-version`, `openeverest.io/upgradable-from`). It fails when the CRDs disagree, and only warns when they carry no window. It records them in the `everest-crds` `Chart.yaml` too, whose upgrade check reads `openeverest.io/upgradable-from` (see [Upgrade check](#upgrade-check))
+5. Records in the `openeverest` `Chart.yaml` annotations the release (`openeverest.io/version` = `VERSION`) and the compatibility window that OpenEverest stamps on its CRDs (`openeverest.io/contract-version`, `openeverest.io/min-contract-version`, `openeverest.io/upgradable-from`). It fails when the CRDs disagree, and only warns when they carry no window. It records them in the `everest-crds` `Chart.yaml` too, whose upgrade check reads them (see [Upgrade check](#upgrade-check))
 6. Runs `helm dependency update`
 7. Checks every extension the chart bundles from an OCI registry (such as `plugin-hub`, at the version locked in `Chart.lock`) against that window, and refuses to package the chart when one was built for an OpenEverest outside it (`make check-bundled-compat`). An extension that declares no OpenEverest version only gets a warning, and a chart without a window is not checked
 8. Packages the chart into a `openeverest-<CHART_VERSION>.tgz`

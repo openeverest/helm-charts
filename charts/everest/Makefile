@@ -25,7 +25,8 @@ prepare-chart:
 
 # UPGRADE_CHECK=true also records the annotations in the everest-crds chart,
 # whose upgrade check (templates/check-upgrade.tpl) then refuses an in-place
-# upgrade from a release openeverest.io/upgradable-from doesn't list. Only a
+# upgrade from a release openeverest.io/upgradable-from doesn't list, and one
+# that would leave extensions below openeverest.io/min-contract-version. Only a
 # release sets it: `make release` does, and the release workflow passes it to
 # `make release-dev` for a pre-release. Feature builds, which also run
 # release-dev, are left unchecked.

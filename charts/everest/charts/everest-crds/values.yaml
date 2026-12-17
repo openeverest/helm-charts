@@ -1,3 +1,5 @@
 upgrade:
   # -- Upgrade in place from this OpenEverest release, e.g. `2.0.0-alpha.1`, even though this release doesn't support upgrading from it. Without it, the chart refuses such an upgrade before applying anything.
   acknowledgeUnsupportedFrom: ""
+# -- Extensions to keep on this OpenEverest even though it no longer supports them, each `<name>@<release>`: the name of the extension's Provider, MonitoringClass or Plugin, and the OpenEverest release you acknowledge it on, e.g. `psmdb@2.1.0`. An entry holds from that release until a release changes the contract between OpenEverest and its extensions; a list with an invalid entry acknowledges nothing. An upgrade that would leave a Provider or MonitoringClass unsupported is refused unless an entry for it holds on the release being installed.
+acknowledgedExtensions: []

@@ -4,3 +4,5 @@ release: ""
 annotations: {}
 upgrade:
   acknowledgeUnsupportedFrom: ""
+# The extensions acknowledged on an OpenEverest that no longer supports them.
+acknowledgedExtensions: []
