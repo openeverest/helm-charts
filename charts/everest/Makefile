@@ -19,16 +19,30 @@ prepare-chart:
 	yq eval -i '.server.image.repository = "$(IMAGE_PREFIX)/$(EVEREST_SERVER_IMAGE_NAME)"' values.yaml
 	yq eval -i '.telemetry.enabled = $(TELEMETRY)' values.yaml
 	yq eval -i '(.dependencies[] | select(.name == "everest-crds")).version = "${CHART_VERSION}"' Chart.yaml
-	$(MAKE) annotate-chart
+	$(MAKE) annotate-chart UPGRADE_CHECK=$(UPGRADE_CHECK)
 	$(MAKE) deps
 	
 
+# UPGRADE_CHECK=true also records the annotations in the everest-crds chart,
+# whose upgrade check (templates/check-upgrade.tpl) then refuses an in-place
+# upgrade from a release openeverest.io/upgradable-from doesn't list. Only a
+# release sets it: `make release` does, and the release workflow passes it to
+# `make release-dev` for a pre-release. Feature builds, which also run
+# release-dev, are left unchecked.
+UPGRADE_CHECK ?= false
+
 .PHONY: annotate-chart
-annotate-chart: ## Record the core release and the compatibility window of its CRDs in Chart.yaml annotations.
+annotate-chart: ## Record the core release and the compatibility window of its CRDs in Chart.yaml annotations; with UPGRADE_CHECK=true, in the everest-crds chart's too.
 	CHART_FILE=Chart.yaml \
 	CRD_DIR=charts/everest-crds/templates \
 	VERSION=$(VERSION) \
 	bash scripts/annotate-chart.sh
+	@if [ "$(UPGRADE_CHECK)" = "true" ]; then \
+		CHART_FILE=charts/everest-crds/Chart.yaml \
+		CRD_DIR=charts/everest-crds/templates \
+		VERSION=$(VERSION) \
+		bash scripts/annotate-chart.sh; \
+	fi
 
 # The check lives in its own Go module outside this chart: the chart's module
 # is imported by OpenEverest, so it must not depend on OpenEverest itself.
@@ -43,6 +57,7 @@ release-crds:
 
 
 .PHONY: release
+release: UPGRADE_CHECK = true
 release: release-crds
 release: prepare-chart
 
@@ -91,6 +106,18 @@ docs-gen:
 test:
 	$(HELM) template test . --namespace everest-system
 	$(HELM) template test . --namespace everest-system -f test/test-values.yaml
+
+HELM_UNITTEST_VERSION ?= v1.0.3
+HELM_PLUGINS_DIR ?= $(abspath $(CURDIR)/../../bin/helm-plugins)
+
+.PHONY: test-unit
+test-unit: helm-unittest ## Run the helm-unittest suites under test/ at the repository root.
+	HELM_PLUGINS=$(HELM_PLUGINS_DIR) $(HELM) unittest $(abspath $(CURDIR)/../../test/upgrade-check)
+
+.PHONY: helm-unittest
+helm-unittest: ## Install the helm-unittest plugin into bin/helm-plugins at the repository root.
+	@HELM_PLUGINS=$(HELM_PLUGINS_DIR) $(HELM) plugin list | grep -q '^unittest' || \
+		HELM_PLUGINS=$(HELM_PLUGINS_DIR) $(HELM) plugin install https://github.com/helm-unittest/helm-unittest --version $(HELM_UNITTEST_VERSION)
 
 .PHONY: link-crds
 link-crds:

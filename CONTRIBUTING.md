@@ -123,7 +123,7 @@ This will:
 - Regenerate `README.md` from `README.md.gotmpl` via `helm-docs`
 - Re-sync the CRDs, the controller RBAC and the built-in BackupStorageClasses from [`openeverest/openeverest`](https://github.com/openeverest/openeverest) at `OPENEVEREST_CRD_VERSION`, `main` by default (see [Updating CRDs](#updating-crds) below)
 
-Commit the resulting changes along with your feature work.
+Commit the resulting changes along with your feature work. If you changed a template that has unit tests, also run `make test-unit`.
 
 ---
 
@@ -145,6 +145,21 @@ Commit the updated files in `charts/everest-crds/templates/` and `crds/`.
 
 ---
 
+## Upgrade check
+
+The `everest-crds` chart refuses an in-place upgrade from an OpenEverest release that the new release can't upgrade. `templates/check-upgrade.tpl` calls `everest-crds.upgradeCheck` in `templates/_helpers.tpl`, which reads:
+
+- the releases the new one upgrades in place from the `openeverest.io/upgradable-from` annotation of its own `Chart.yaml`. `annotate-chart` records it only for a release, with `UPGRADE_CHECK=true`: `make release` sets it, and the release workflow passes it to `make release-dev` for a pre-release. An empty list means the release needs a fresh install. A chart without the annotation, such as one built from `main` or a feature build, is not checked.
+- the installed release from the `openeverest.io/version` label of the core CRDs in the cluster, or from `everest.percona.com/version` on CRDs installed by 2.0.0-alpha.1.
+
+It fails the render before anything is applied, so a refused upgrade leaves no failed release behind. `upgrade.acknowledgeUnsupportedFrom` (`everest-crds.upgrade.acknowledgeUnsupportedFrom` when the `openeverest` chart installs the CRDs) lets an upgrade from the release it names through. `helm template` and Argo CD render without a cluster, so the check finds no CRDs and passes there.
+
+The template's file name doesn't end in `.yaml` because `crds-gen` and the release scripts treat every `templates/*.yaml` as a CRD.
+
+`make test-unit` runs the check against mocked clusters with the suites in `test/upgrade-check` at the repository root, whose chart links to the real `_helpers.tpl`.
+
+---
+
 ## Publishing a Release
 
 > **Note:** Only maintainers with push access to `gh-pages` should do this step.
@@ -160,7 +175,7 @@ This single command:
 2. Stamps `version` (= `CHART_VERSION`) and `appVersion` (= `VERSION`) in the `Chart.yaml` files (`openeverest`, `everest-crds`)
 3. Updates image references in `values.yaml`
 4. Re-pins dependency versions in `Chart.yaml`
-5. Records in the `openeverest` `Chart.yaml` annotations the release (`openeverest.io/version` = `VERSION`) and the compatibility window that OpenEverest stamps on its CRDs (`openeverest.io/contract-version`, `openeverest.io/min-contract-version`, `openeverest.io/upgradable-from`). It fails when the CRDs disagree, and only warns when they carry no window
+5. Records in the `openeverest` `Chart.yaml` annotations the release (`openeverest.io/version` = `VERSION`) and the compatibility window that OpenEverest stamps on its CRDs (`openeverest.io/contract-version`, `openeverest.io/min-contract-version`, `openeverest.io/upgradable-from`). It fails when the CRDs disagree, and only warns when they carry no window. It records them in the `everest-crds` `Chart.yaml` too, whose upgrade check reads `openeverest.io/upgradable-from` (see [Upgrade check](#upgrade-check))
 6. Runs `helm dependency update`
 7. Checks every extension the chart bundles from an OCI registry (such as `plugin-hub`, at the version locked in `Chart.lock`) against that window, and refuses to package the chart when one was built for an OpenEverest outside it (`make check-bundled-compat`). An extension that declares no OpenEverest version only gets a warning, and a chart without a window is not checked
 8. Packages the chart into a `openeverest-<CHART_VERSION>.tgz`
