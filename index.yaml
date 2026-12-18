@@ -247,6 +247,30 @@ entries:
     urls:
     - https://github.com/openeverest/helm-charts/releases/download/everest-crds-2.0.0-dev.1/everest-crds-2.0.0-dev.1.tgz
     version: 2.0.0-dev.1
+  - annotations:
+      openeverest.io/contract-version: 2.0.0-alpha.2
+      openeverest.io/min-contract-version: 2.0.0-alpha.2
+      openeverest.io/upgradable-from: ""
+      openeverest.io/version: 2.0.0-alpha.2
+    apiVersion: v2
+    appVersion: 2.0.0-alpha.2
+    created: "2026-12-18T18:01:22.180965214Z"
+    description: A Helm chart for Everest Custom Resource Definitions (CRDs).
+    digest: fb760b6b58fe21766c929b826a1e085886cc8231fb51fb427da558f5cbff116c
+    maintainers:
+    - email: mayank.shah@percona.com
+      name: mayankshah1607
+    - email: oksana.grishchenko@percona.com
+      name: oksana-grishchenko
+    - email: diogo.recharte@percona.com
+      name: recharte
+    - email: maxim.kondratenko@percona.com
+      name: maxkondr
+    name: everest-crds
+    type: application
+    urls:
+    - https://github.com/openeverest/helm-charts/releases/download/everest-crds-2.0.0-alpha.2/everest-crds-2.0.0-alpha.2.tgz
+    version: 2.0.0-alpha.2
   - apiVersion: v2
     appVersion: 2.0.0-alpha.1
     created: "2026-11-20T14:28:18.57076378Z"
@@ -2439,4 +2463,4 @@ entries:
     urls:
     - openeverest-1.13.1.tgz
     version: 1.13.1
-generated: "2026-12-18T18:01:16.093237128Z"
+generated: "2026-12-18T18:01:22.181302184Z"
