@@ -32,4 +32,4 @@ dependencies:
   - name: plugin-hub
     repository: "oci://ghcr.io/openeverest/charts"
     condition: "plugins.hub.enabled"
-    version: "0.1.*"
+    version: "0.2.*"
