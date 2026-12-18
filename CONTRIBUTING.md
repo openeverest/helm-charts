@@ -168,6 +168,11 @@ This single command:
 9. Regenerates `index.yaml` on the `gh-pages` branch (preserving prior releases)
 10. Commits and pushes `gh-pages`
 
+For published releases and pre-releases except development snapshots, the
+workflow then calls the reusable OpenEverest OperatorHub workflow. It builds
+and validates a digest-pinned OSS OLM bundle from the matching chart tag and
+opens the versioned pull request in `k8s-operatorhub/community-operators`.
+
 After pushing, the chart is available within minutes:
 
 ```bash
