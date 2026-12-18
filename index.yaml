@@ -1158,6 +1158,49 @@ entries:
     version: 2.0.0-dev.1
   - annotations:
       helm.sh/release-max-history: "5"
+      openeverest.io/contract-version: 2.0.0-alpha.2
+      openeverest.io/min-contract-version: 2.0.0-alpha.2
+      openeverest.io/upgradable-from: ""
+      openeverest.io/version: 2.0.0-alpha.2
+    apiVersion: v2
+    appVersion: 2.0.0-alpha.2
+    created: "2026-12-18T18:01:16.092934862Z"
+    dependencies:
+    - condition: pmm.enabled
+      name: pmm
+      repository: https://percona.github.io/percona-helm-charts
+      version: 1.3.*
+    - condition: pmm3.enabled
+      name: pmm3
+      repository: file://charts/pmm3
+      version: 0.0.*
+    - condition: everest-crds.enabled
+      name: everest-crds
+      repository: file://charts/everest-crds
+      version: 2.0.0-alpha.2
+    - condition: plugins.hub.enabled
+      name: plugin-hub
+      repository: oci://ghcr.io/openeverest/charts
+      version: 0.2.*
+    description: A cloud-native database platform
+    digest: 029e9033054574f9bb381ba35c7a28bf24134867090f03f02b8f1e3f19e54250
+    kubeVersion: '>= 1.32.0-0'
+    maintainers:
+    - email: mayank.shah@percona.com
+      name: mayankshah1607
+    - email: oksana.grishchenko@percona.com
+      name: oksana-grishchenko
+    - email: diogo.recharte@percona.com
+      name: recharte
+    - email: sp@solanica.io
+      name: spron-in
+    name: openeverest
+    type: application
+    urls:
+    - https://github.com/openeverest/helm-charts/releases/download/openeverest-2.0.0-alpha.2/openeverest-2.0.0-alpha.2.tgz
+    version: 2.0.0-alpha.2
+  - annotations:
+      helm.sh/release-max-history: "5"
     apiVersion: v2
     appVersion: 2.0.0-alpha.1
     created: "2026-11-20T14:28:13.934923616Z"
@@ -2396,4 +2439,4 @@ entries:
     urls:
     - openeverest-1.13.1.tgz
     version: 1.13.1
-generated: "2026-12-03T07:03:46.875200882Z"
+generated: "2026-12-18T18:01:16.093237128Z"
