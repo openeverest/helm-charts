@@ -119,7 +119,6 @@ rules:
   - extensions.openeverest.io
   resources:
   - installedextensions/finalizers
-  - plugins/finalizers
   verbs:
   - update
 - apiGroups:
