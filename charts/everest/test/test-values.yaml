@@ -19,6 +19,15 @@ server:
       g, admin, role:admin
       g, dev, role:viewer
   apiRequestsRateLimit: 50
+  reviewRequestsInFlightPerUser: 4
+  metrics:
+    enabled: true
+    port: 9443
+    serviceMonitor:
+      enabled: true
+      labels:
+        release: prometheus
+      interval: 30s
   initialAdminPassword: "test-password"
   workloadTokenAudience: "openeverest-workload:test"
   tls:

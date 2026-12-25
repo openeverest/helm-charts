@@ -77,6 +77,10 @@ sync_file() {
       -e 's/name: controller-manager/name: everest-controller-manager/' \
       -e 's/name: leader-election-role$/name: everest-controller-leader-election-role/' \
       -e 's/name: leader-election-role-binding$/name: everest-controller-leader-election-rolebinding/' \
+      -e 's/name: bootstrap-role$/name: everest-controller-bootstrap-role/' \
+      -e 's/name: bootstrap-rolebinding$/name: everest-controller-bootstrap-rolebinding/' \
+      -e 's/name: builtin-manifests-role$/name: everest-controller-builtin-manifests-role/' \
+      -e 's/name: builtin-manifests-rolebinding$/name: everest-controller-builtin-manifests-rolebinding/' \
       -e 's/name: metrics-auth-role$/name: everest-controller-metrics-auth-role/' \
       -e 's/name: metrics-auth-rolebinding$/name: everest-controller-metrics-auth-rolebinding/' \
       -e 's/name: metrics-reader$/name: everest-controller-metrics-reader/' \
@@ -91,6 +95,14 @@ sync_file "*_clusterrole_manager-role.yaml" "clusterrole.yaml"
 
 # Sync the manager ClusterRoleBinding.
 sync_file "*_clusterrolebinding_manager-rolebinding.yaml" "clusterrolebinding.yaml"
+
+# Sync the bootstrap permissions used for controller configuration.
+sync_file "*_role_bootstrap-role.yaml" "bootstrap.role.yaml"
+sync_file "*_rolebinding_bootstrap-rolebinding.yaml" "bootstrap.rolebinding.yaml"
+
+# Sync the explicitly scoped permissions for built-in cluster manifests.
+sync_file "*_clusterrole_builtin-manifests-role.yaml" "builtin-manifests.clusterrole.yaml"
+sync_file "*_clusterrolebinding_builtin-manifests-rolebinding.yaml" "builtin-manifests.clusterrolebinding.yaml"
 
 # Sync the leader election Role.
 sync_file "*_role_leader-election-role.yaml" "leaderelection.role.yaml"

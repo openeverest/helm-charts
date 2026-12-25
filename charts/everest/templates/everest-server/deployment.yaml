@@ -45,11 +45,8 @@ spec:
       topologySpreadConstraints:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      volumes:
-      - name: jwt-secret
-        secret:
-          secretName: everest-jwt
       {{- if .Values.server.tls.enabled }}
+      volumes:
       - name: tls-certs
         secret:
           secretName: {{ .Values.server.tls.secret.name }}
@@ -62,6 +59,11 @@ spec:
         - {{ .Values.server.command }}
         ports:
           - containerPort: {{ .Values.server.service.port }}
+          {{- if .Values.server.metrics.enabled }}
+          - containerPort: {{ .Values.server.metrics.port }}
+            name: metrics
+            protocol: TCP
+          {{- end }}
         readinessProbe:
           httpGet:
             path: /healthz
@@ -83,18 +85,30 @@ spec:
             drop:
             - ALL
           readOnlyRootFilesystem: true
-        volumeMounts:
-        - name: jwt-secret
-          mountPath: /etc/jwt
         {{- if .Values.server.tls.enabled }}
+        volumeMounts:
         - name: tls-certs
           mountPath: {{ $tlsCertsPath }}
           readOnly: true
         {{- end }}
         env:
-        {{- if not .Values.telemetry }}
+        {{- if ne (include "everest.telemetryEnabled" .) "true" }}
         - name: DISABLE_TELEMETRY
           value: "true"
+        {{- end }}
+        {{- if kindIs "map" .Values.telemetry }}
+        {{- with .Values.telemetry.url }}
+        - name: TELEMETRY_URL
+          value: {{ . | quote }}
+        {{- end }}
+        {{- with .Values.telemetry.interval }}
+        - name: TELEMETRY_INTERVAL
+          value: {{ . | quote }}
+        {{- end }}
+        {{- if .Values.telemetry.dryRun }}
+        - name: TELEMETRY_DRY_RUN
+          value: "true"
+        {{- end }}
         {{- end }}
         {{- if hasKey .Values.server "apiRequestsRateLimit" }}
         - name: API_REQUESTS_RATE_LIMIT
@@ -104,6 +118,14 @@ spec:
           value: {{ (include "everest.versionMetadataURL" .) }}
         - name: PORT
           value: {{ .Values.server.service.port | quote }}
+        - name: REVIEW_REQUESTS_IN_FLIGHT_PER_USER
+          value: {{ .Values.server.reviewRequestsInFlightPerUser | quote }}
+        {{- if .Values.server.metrics.enabled }}
+        - name: METRICS_BIND_ADDRESS
+          value: {{ printf ":%v" .Values.server.metrics.port | quote }}
+        - name: METRICS_SECURE
+          value: {{ .Values.server.metrics.secure | quote }}
+        {{- end }}
         - name: NAMESPACE
           valueFrom:
             fieldRef:
