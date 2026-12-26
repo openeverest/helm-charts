@@ -26,7 +26,7 @@ jobs:
       - name: Set environment variables
         run: |
           if [[ ! $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "IS_RC=1" >> $GITHUB_ENV
+            echo "IS_RC=1" >> "$GITHUB_ENV"
           fi
 
       - name: Checkout
@@ -82,3 +82,14 @@ jobs:
           skip_existing: true
         env:
           CR_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+
+  publish-operatorhub:
+    name: Publish OpenEverest to OperatorHub
+    needs: release
+    if: needs.release.result == 'success' && !contains(github.event.inputs.version, '-dev')
+    uses: openeverest/openeverest/.github/workflows/operatorhub.yaml@main
+    with:
+      version: ${{ github.event.inputs.version }}
+      source_ref: v${{ github.event.inputs.version }}
+      chart_ref: openeverest-${{ github.event.inputs.version }}
+    secrets: inherit
