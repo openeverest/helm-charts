@@ -1,0 +1,20 @@
+{{- if .Values.agent.enabled }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "everest.agentName" . }}
+  namespace: {{ include "everest.namespace" . }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "everest.agentName" . }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: everest-admin-cluster-role
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "everest.agentName" . }}
+    namespace: {{ include "everest.namespace" . }}
+{{- end }}

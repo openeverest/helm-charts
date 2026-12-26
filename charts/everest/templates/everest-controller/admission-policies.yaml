@@ -232,7 +232,10 @@ spec:
        oldObject.?metadata.?annotations[?'openeverest.io/last-actor-type'].orValue('') &&
        object.metadata.?annotations[?'openeverest.io/last-actor-id'].orValue('') ==
        oldObject.?metadata.?annotations[?'openeverest.io/last-actor-id'].orValue('')) ||
-      request.userInfo.username == {{ printf "system:serviceaccount:%s:everest-admin" (include "everest.namespace" .) | quote }}
+      request.userInfo.username in [
+        {{ printf "system:serviceaccount:%s:everest-admin" (include "everest.namespace" .) | quote }}{{- if .Values.agent.enabled }},
+        {{ printf "system:serviceaccount:%s:%s" (include "everest.namespace" .) (include "everest.agentName" .) | quote }}{{- end }}
+      ]
     message: only the Everest API may set or change actor annotations
     reason: Forbidden
 ---

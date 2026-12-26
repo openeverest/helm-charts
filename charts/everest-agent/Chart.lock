@@ -1,0 +1,6 @@
+dependencies:
+- name: openeverest
+  repository: file://../everest
+  version: 2.0.0-dev.2
+digest: sha256:1a0d4d405e240d1ef1dcbe1131433e3f0e29d3fbbfe78166143dbfe7ab715074
+generated: "2026-12-02T19:45:08.861094+03:00"
