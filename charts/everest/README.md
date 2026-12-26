@@ -202,6 +202,7 @@ The following table shows the configurable parameters of the OpenEverest chart a
 | server.tls.secret.name | string | `"everest-server-tls"` | Name of the Secret containing the TLS certificates. This Secret is created if tls.enabled=true and certificate.create=false. |
 | server.tolerations | list | `[]` | Tolerations for the server pod. |
 | server.topologySpreadConstraints | list | `[]` | Topology spread constraints for the server pod. |
+| server.workloadTokenAudience | string | `""` | Audience of the projected ServiceAccount tokens that plugin daemons exchange at `POST /v1/auth/token` for an OpenEverest workload token. Defaults to `openeverest-workload:<namespace>`, where `<namespace>` is the namespace OpenEverest is installed in, if not set. Plugin charts must project their ServiceAccount tokens with exactly this audience; the server rejects any other. Keep it specific to this installation, and never set it to an audience the Kubernetes API server accepts (such as `https://kubernetes.default.svc`): a token with that audience could also be used against the Kubernetes API. Changing it invalidates the tokens of running plugin daemons until they are redeployed with the new audience. |
 | telemetry.dryRun | bool | `false` | Writes the report to the server log instead of sending it. |
 | telemetry.enabled | bool | `true` | Sends the anonymous usage report. Only release and RC builds have an endpoint to send it to. |
 | telemetry.interval | string | `""` | How often the report is sent, at least `1h`. Empty: `24h`. |
