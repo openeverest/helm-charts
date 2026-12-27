@@ -33,16 +33,15 @@ Follow the steps below to get started:
 RETRIEVE THE INITIAL ADMIN PASSWORD
 ====================================
 
-Run the following command to fetch the initial admin password:
+The server generates the initial password of the admin user when it first
+starts, unless server.initialAdminPassword sets it, and keeps it in its own
+Secret. Run the following command to fetch it:
 
-    kubectl get secret everest-accounts -n {{ .Release.Namespace }} -o jsonpath='{.data.users\.yaml}' | base64 --decode | yq '.admin.passwordHash'
+    kubectl get secret openeverest-initial-admin-password -n {{ .Release.Namespace }} -o jsonpath='{.data.password}' | base64 -d
 
-**Note:** Passwords are currently stored in plaintext in this developer preview.
-To update password replace <NEW_PASSWORD> with your desired password before running the command:
+Change it after you log in for the first time, which deletes the Secret:
 
-    kubectl get secret everest-accounts -n {{ .Release.Namespace }} -o yaml | \
-      yq '.data."users.yaml" |= (@base64d | fromjson | .admin.passwordHash = "<NEW_PASSWORD>" | tojson | @base64)' | \
-      kubectl apply -f -
+    everestctl accounts set-password --username admin
 
 ACCESS THE OPENEVEREST UI
 ==========================

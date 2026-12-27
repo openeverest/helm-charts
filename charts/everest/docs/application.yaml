@@ -16,12 +16,6 @@ spec:
     kind: Secret
     name: everest-jwt
     namespace: everest-system
-  - group: ""
-    jsonPointers:
-    - /data
-    kind: Secret
-    name: everest-accounts
-    namespace: everest-system
   # Unless `controller.webhook.certs` is set, the webhook certificate and
   # its CA are regenerated on every sync. Ignore the Secret and the
   # webhooks' caBundle together (see argocd.md).

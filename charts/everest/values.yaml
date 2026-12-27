@@ -101,9 +101,9 @@ server:
       labels: {}
       # -- Scrape interval. Empty: the Prometheus default.
       interval: ""
-  # -- The initial password configured for the admin user.
-  # If unset, a random password is generated.
-  # It is strongly recommended to reset the admin password after installation.
+  # -- The initial password configured for the admin user, rendered on install into the `openeverest-initial-admin-password` Secret, which the server hashes into the `everest-accounts` Secret when it first starts.
+  # If unset, the server generates a random password and creates that Secret with it.
+  # It is strongly recommended to reset the admin password after installation, which deletes the Secret.
   initialAdminPassword: ""
   # TLS settings for the Everest server.
   tls:

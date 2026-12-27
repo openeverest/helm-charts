@@ -9,8 +9,9 @@ This guide outlines these issues and provides recommended configurations.
 * The chart contains resources whose values are randomly generated if not explicitly specified. 
 Since ArgoCD rerenders templates on every sync, these values will change, leading to your Application always appearing out of sync.
 To resolve this, you need to include these resources in the `spec.ignoreDifferences` fields (see example below).
-* The `everest-accounts` Secret might be managed externally (e.g., via `everestctl`).
-To prevent ArgoCD from overwriting changes applied externally, include this Secret in the `spec.ignoreDifferences` field.
+* The chart doesn't render the `everest-accounts` Secret: the API server creates it when it first starts, with a hash of the initial admin password, and `everestctl` changes it.
+The initial admin password is in the `openeverest-initial-admin-password` Secret, which the server creates with a random password, or the chart renders from `server.initialAdminPassword` when it is set.
+Changing the admin password deletes that Secret, but ArgoCD renders it again on the next sync while `server.initialAdminPassword` is set, with a password that no longer works: set the value only for the first sync, or leave it unset.
 * Unless `controller.webhook.certs` is set, the chart generates the controller's webhook certificate, and the CA that signs it, at render time.
 It reuses the existing certificate on upgrade (`controller.webhook.preserveTLSCerts`) only through `lookup` and `.Release.IsUpgrade`, neither of which applies under `helm template`, which is how ArgoCD renders the chart.
 So every sync writes a new certificate to the `everest-controller-webhook-server-cert` Secret and a new CA to the `caBundle` of each webhook in the `everest-controller-validating-webhook-configuration` ValidatingWebhookConfiguration.
@@ -48,15 +49,6 @@ spec:
     - /data
     kind: Secret
     name: everest-jwt
-    namespace: everest-system
-  # If `server.initialAdminPassword` is not set, the chart will generates a random password.
-  # As a result, the Secret will always be out of sync, since ArgoCD will
-  # rerender it on each sync. Moreover, this Secret may be managed externally, for example, using `everestctl`.
-  - group: ""
-    jsonPointers:
-    - /data
-    kind: Secret
-    name: everest-accounts
     namespace: everest-system
   # Unless `controller.webhook.certs` is set, the chart generates a new
   # webhook certificate and CA on each render. Ignore the Secret and the

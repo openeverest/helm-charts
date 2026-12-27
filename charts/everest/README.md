@@ -31,9 +31,9 @@ Notes:
 
 ### 3. Retrieve the admin password
 
-Once the installation is complete, you may retrieve the admin credentials using the following command:
+Once the installation is complete, you may retrieve the initial admin password using the following command:
 ```sh
-kubectl get secret everest-accounts -n everest-system -o jsonpath='{.data.users\.yaml}' | base64 --decode  | yq '.admin.passwordHash'
+kubectl get secret openeverest-initial-admin-password -n everest-system -o jsonpath='{.data.password}' | base64 -d
 ```
 
 You may open the OpenEverest UI by port-forwarding the service to your local machine:
@@ -44,8 +44,8 @@ kubectl port-forward svc/everest -n everest-system 8080:8080
 
 Notes:
 * The default username to login to the OpenEverest UI is `admin`.
-* You may specify a different default admin password using `server.initialAdminPassword` parameter during installation.
-* The default admin password is stored in plain text. It is highly recommended to update the password using `everestctl` to ensure that the passwords are hashed.
+* You may specify the initial admin password using the `server.initialAdminPassword` parameter during installation. Otherwise the server generates a random one when it first starts.
+* The server stores only PBKDF2 hashes of passwords, in the `everest-accounts` Secret, which it creates. The initial admin password is kept in plain text in the `openeverest-initial-admin-password` Secret until the admin password is changed, for example with `everestctl accounts set-password --username admin`, which deletes that Secret. You may also delete it yourself.
 
 ### 4. Uninstall
 
@@ -161,7 +161,7 @@ The following table shows the configurable parameters of the OpenEverest chart a
 | server.image.pullPolicy | string | `"IfNotPresent"` | Pull policy for the server image. |
 | server.image.repository | string | `"ghcr.io/openeverest/openeverest"` | Repository for the server image. |
 | server.image.tag | string | `""` | Tag for the server image. Defaults to `.Chart.AppVersion` if not set. |
-| server.initialAdminPassword | string | `""` | The initial password configured for the admin user. If unset, a random password is generated. It is strongly recommended to reset the admin password after installation. |
+| server.initialAdminPassword | string | `""` | The initial password configured for the admin user, rendered on install into the `openeverest-initial-admin-password` Secret, which the server hashes into the `everest-accounts` Secret when it first starts. If unset, the server generates a random password and creates that Secret with it. It is strongly recommended to reset the admin password after installation, which deletes the Secret. |
 | server.jwtKey | string | `""` | Key for signing JWT tokens. This needs to be an RSA private key. This is created during installation only. To update the key after installation, you need to manually update the `everest-jwt` Secret or use everestctl. |
 | server.metrics.enabled | bool | `false` | Serves the API server's Prometheus metrics (`openeverest_rbac_*`, Go and process metrics) on their own port. |
 | server.metrics.port | int | `8443` | Port of the metrics endpoint. |
