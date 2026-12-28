@@ -1,14 +1,20 @@
 name: Everest Chart Release
+# Releases the OpenEverest v1 chart only. The v2 chart lives in
+# openeverest/openeverest, whose release publishes it to
+# oci://ghcr.io/openeverest/charts and https://openeverest.io/openeverest.
+# This repository's index keeps v1 and the v2 previews it already has, and
+# gets no new v2 release: a 2.0.0 entry would be picked by every v1
+# `helm upgrade` run without --version.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Everest version"
+        description: "Everest version (1.x only)"
         required: true
       branch:
         required: false
-        default: main
-        description: "Branch to checkout for chart release"
+        default: v1.x
+        description: "Branch to checkout for chart release (v1.x or a release-1.X branch)"
 
 permissions:
   contents: read
@@ -23,6 +29,13 @@ jobs:
       IS_RC: 0
     runs-on: ubuntu-latest
     steps:
+      - name: Refuse a version that isn't 1.x
+        run: |
+          if [[ ! $VERSION =~ ^1\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Refusing to release '$VERSION': this repository releases OpenEverest 1.x only. OpenEverest 2 is released by openeverest/openeverest."
+            exit 1
+          fi
+
       - name: Set environment variables
         run: |
           if [[ ! $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -35,7 +48,6 @@ jobs:
           ref: ${{ github.event.inputs.branch }}
           sparse-checkout: |
             charts/everest
-            tools/bundled-compat-check
 
       - name: Configure Git
         run: |
@@ -47,17 +59,11 @@ jobs:
         with:
           version: v3.17.0
 
-      - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with:
-          go-version-file: tools/bundled-compat-check/go.mod
-          cache-dependency-path: tools/bundled-compat-check/go.sum
-
       - name: Prepare RC
         if: ${{ env.IS_RC == '1' }}
         run: |
           cd charts/everest
-          make release-dev UPGRADE_CHECK=true
+          make release-dev
 
       - name: Prepare release
         if: ${{ env.IS_RC == '0' }}
@@ -65,10 +71,22 @@ jobs:
           cd charts/everest
           make release
 
-      # Runs on the prepared chart: its window and its locked dependencies are
-      # the ones the next steps package.
-      - name: Check bundled extensions
-        run: make -C charts/everest check-bundled-compat
+      # The input is checked above, but the branch decides what gets packaged:
+      # refuse any chart at 2.x or later, whatever the input said.
+      - name: Refuse packaging a chart at 2.x or later
+        run: |
+          status=0
+          while IFS= read -r chart; do
+            name=$(yq '.name' "$chart")
+            version=$(yq '.version' "$chart")
+            major=${version#v}
+            major=${major%%.*}
+            if [[ ! $major =~ ^[0-9]+$ ]] || (( major >= 2 )); then
+              echo "::error file=$chart::$name $version: this repository publishes no chart at 2.x or later"
+              status=1
+            fi
+          done < <(find charts -name Chart.yaml -not -path '*/tmpcharts/*')
+          exit $status
 
       - name: Release chart
         uses: helm/chart-releaser-action@a917fd15b20e8b64b94d9158ad54cd6345335584 # v1.6.0

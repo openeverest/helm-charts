@@ -1,5 +1,0 @@
-{{- include "everest-crds.upgradeCheck" (dict "root" . "release" .Values.release "annotations" .Values.annotations) }}
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: passed
