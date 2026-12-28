@@ -55,3 +55,5 @@ To access the web UI, set up port-forwarding and visit {{ $pfUrl }} in your brow
 OpenEverest has been successfully upgraded to version {{ .Chart.AppVersion }}!
 {{- end }}
 
+
+OpenEverest 2 isn't reached with `helm upgrade`: move to it only with the v1-to-v2 migration (openeverest-v1-to-v2). See https://openeverest.io/docs/next/upgrade/upgrade_with_helm/
