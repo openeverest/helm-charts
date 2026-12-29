@@ -1,14 +1,19 @@
 name: Everest Chart Release
+# Releases the OpenEverest v1 chart only. OpenEverest 2 is released by
+# openeverest/openeverest, which publishes its chart to
+# oci://ghcr.io/openeverest/charts and https://openeverest.io/openeverest.
+# A 2.0.0 entry in this repository's index would be picked by every v1
+# `helm upgrade` run without --version.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Everest version"
+        description: "Everest version (1.x only)"
         required: true
       branch:
         required: false
-        default: main
-        description: "Branch to checkout for chart release"
+        default: v1.x
+        description: "Branch to checkout for chart release (v1.x or a release-1.X branch)"
 
 permissions:
   contents: write
@@ -21,6 +26,13 @@ jobs:
       IS_RC: 0
     runs-on: ubuntu-latest
     steps:
+      - name: Refuse a version that isn't 1.x
+        run: |
+          if [[ ! $VERSION =~ ^1\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Refusing to release '$VERSION': this repository releases OpenEverest 1.x only. OpenEverest 2 is released by openeverest/openeverest."
+            exit 1
+          fi
+
       - name: Set environment variables
         run: |
           if [[ ! $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -55,6 +67,23 @@ jobs:
         uses: azure/setup-helm@18bc76811624f360dbd7f18c2d4ecb32c7b87bab # v1.1
         with:
           version: v3.4.0
+
+      # The input is checked above, but the branch decides what gets packaged:
+      # refuse any chart at 2.x or later, whatever the input said.
+      - name: Refuse packaging a chart at 2.x or later
+        run: |
+          status=0
+          while IFS= read -r chart; do
+            name=$(yq '.name' "$chart")
+            version=$(yq '.version' "$chart")
+            major=${version#v}
+            major=${major%%.*}
+            if [[ ! $major =~ ^[0-9]+$ ]] || (( major >= 2 )); then
+              echo "::error file=$chart::$name $version: this repository publishes no chart at 2.x or later"
+              status=1
+            fi
+          done < <(find charts -name Chart.yaml -not -path '*/tmpcharts/*')
+          exit $status
 
       - name: Release chart
         uses: helm/chart-releaser-action@a917fd15b20e8b64b94d9158ad54cd6345335584 # v1.6.0
