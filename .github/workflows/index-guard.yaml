@@ -1,0 +1,40 @@
+name: Index Guard
+# Fails if the published index (gh-pages) lists a chart at 2.x or later
+# beyond the v2 previews already in it. See hack/check-index.sh.
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-index:
+    name: Check index
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Fetch the published index
+        run: |
+          git fetch --depth=1 origin gh-pages
+          git show FETCH_HEAD:index.yaml > "$RUNNER_TEMP/index.yaml"
+
+      - name: Check that the guard catches a new 2.x entry
+        run: |
+          yq '.entries.openeverest += [{"name": "openeverest", "version": "2.0.0"}]' \
+            "$RUNNER_TEMP/index.yaml" > "$RUNNER_TEMP/index-with-2.0.0.yaml"
+          # Its output is dropped so that the expected error isn't annotated.
+          if hack/check-index.sh "$RUNNER_TEMP/index-with-2.0.0.yaml" > /dev/null; then
+            echo "::error::hack/check-index.sh passed an index listing openeverest 2.0.0"
+            exit 1
+          fi
+
+      - name: Check the published index
+        run: hack/check-index.sh "$RUNNER_TEMP/index.yaml"
