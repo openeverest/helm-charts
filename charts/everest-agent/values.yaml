@@ -1,0 +1,18 @@
+# Reuse the core installation; do not install another hub server or UI.
+core:
+  telemetry: false
+  server:
+    enabled: false
+  controller:
+    enabled: true
+  agent:
+    enabled: true
+    # -- HTTPS endpoint reachable from the hub. Required.
+    endpoint: ""
+  plugins:
+    hub:
+      # -- Optional catalog and provider installer on the spoke.
+      enabled: true
+  plugin-hub:
+    # -- Hub API URL. Required when Plugin Hub is enabled.
+    everestAPIURL: ""

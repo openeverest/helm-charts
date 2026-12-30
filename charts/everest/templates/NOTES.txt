@@ -16,7 +16,7 @@ Thank you for installing OpenEverest (v{{ .Chart.AppVersion }})!
 ║  NOT SUITABLE FOR PRODUCTION USE.                                         ║
 ╚═══════════════════════════════════════════════════════════════════════════╝
 
-{{- if .Release.IsInstall }}
+{{- if and .Release.IsInstall .Values.server.enabled }}
 {{- $pfSrcPort := "8080" }}
 {{- $pfDstPort := "8080" }}
 {{- $pfUrlProto := "http" }}
